@@ -84,8 +84,8 @@ jobs:
             RAW_VERSION=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
             VERSION="v${RAW_VERSION}"
           fi
-          APK_NAME="OpenLauncher-${VERSION}.apk"
-          AAB_NAME="OpenLauncher-${VERSION}.aab"
+          APK_NAME="SiobiLauncher-${VERSION}.apk"
+          AAB_NAME="SiobiLauncher-${VERSION}.aab"
           cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
           cp app/build/outputs/bundle/release/app-release.aab "dist/${AAB_NAME}"
           (cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256" && sha256sum "${AAB_NAME}" > "${AAB_NAME}.sha256")
@@ -98,14 +98,14 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: OpenLauncher-APK
+          name: SiobiLauncher-APK
           path: dist/*.apk*
           retention-days: 30
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7
         with:
-          name: OpenLauncher-AAB
+          name: SiobiLauncher-AAB
           path: dist/*.aab*
           retention-days: 30
 
@@ -117,19 +117,19 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.signing.outputs.signed == 'true'
         run: |
           mkdir -p dist-terbaru
-          cp app/build/outputs/apk/release/app-release.apk dist-terbaru/OpenLauncher.apk
+          cp app/build/outputs/apk/release/app-release.apk dist-terbaru/SiobiLauncher.apk
           VERSION_CODE=$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | grep -oE '[0-9]+' | head -1)
           VERSION_NAME=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-          SHA256=$(sha256sum dist-terbaru/OpenLauncher.apk | cut -d' ' -f1)
+          SHA256=$(sha256sum dist-terbaru/SiobiLauncher.apk | cut -d' ' -f1)
           export VERSION_CODE VERSION_NAME SHA256
           python3 - <<'PYEOF'
           import json, os
           data = {
               "versionCode": int(os.environ["VERSION_CODE"]),
               "versionName": os.environ["VERSION_NAME"],
-              "apkUrl": "https://github.com/dawala-siob/openLauncher/releases/download/terbaru/OpenLauncher.apk",
+              "apkUrl": "https://github.com/dawala-siob/openLauncher/releases/download/terbaru/SiobiLauncher.apk",
               "sha256": os.environ["SHA256"],
-              "releaseNotes": f"OpenLauncher {os.environ['VERSION_NAME']} — pembaruan otomatis dari branch main. Bahasa Indonesia, updater dalam aplikasi, dan perbaikan berkelanjutan.",
+              "releaseNotes": f"Siobi Launcher {os.environ['VERSION_NAME']} — pembaruan otomatis dari branch main. Bahasa Indonesia, updater dalam aplikasi, dan perbaikan berkelanjutan.",
           }
           with open("dist-terbaru/version.json", "w") as f:
               json.dump(data, f, indent=2, ensure_ascii=False)
@@ -137,11 +137,11 @@ jobs:
           print(json.dumps(data, indent=2, ensure_ascii=False))
           PYEOF
           cat > dist-terbaru/release-notes.md <<EOF2
-          ## OpenLauncher ${VERSION_NAME}
+          ## Siobi Launcher ${VERSION_NAME}
 
           Rilis bergulir untuk updater dalam aplikasi (tag \`terbaru\`), dibangun otomatis dari branch \`main\` dan ditandatangani kunci rilis permanen.
 
-          - Unduh \`OpenLauncher.apk\` untuk pemasangan manual.
+          - Unduh \`SiobiLauncher.apk\` untuk pemasangan manual.
           - \`version.json\` dibaca aplikasi untuk memeriksa pembaruan; APK diverifikasi SHA-256 dan tanda tangannya sebelum dipasang.
           EOF2
           ls -lh dist-terbaru/
@@ -153,11 +153,11 @@ jobs:
         run: |
           if gh release view terbaru >/dev/null 2>&1; then
             gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/terbaru" -f sha="${{ github.sha }}" -F force=true >/dev/null
-            gh release edit terbaru --title "OpenLauncher terbaru" --notes-file dist-terbaru/release-notes.md
+            gh release edit terbaru --title "Siobi Launcher terbaru" --notes-file dist-terbaru/release-notes.md
           else
-            gh release create terbaru --target "${{ github.sha }}" --title "OpenLauncher terbaru" --notes-file dist-terbaru/release-notes.md
+            gh release create terbaru --target "${{ github.sha }}" --title "Siobi Launcher terbaru" --notes-file dist-terbaru/release-notes.md
           fi
-          gh release upload terbaru dist-terbaru/OpenLauncher.apk dist-terbaru/version.json --clobber
+          gh release upload terbaru dist-terbaru/SiobiLauncher.apk dist-terbaru/version.json --clobber
 
       - name: Write release notes
         if: startsWith(github.ref, 'refs/tags/v')
