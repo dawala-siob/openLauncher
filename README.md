@@ -53,7 +53,7 @@ OpenLauncher has reached the 12 testers Google asks for, who must stay opted in 
 Play Store builds use the same signing certificate as GitHub Releases and F-Droid, so you can update in-place without losing your setup. Please report feedback or bugs in [GitHub Issues](https://github.com/bonfiglioalessio/openLauncher/issues).
 
 > [!NOTE]
-> Notification Access is optional and only required for the bottom media player widget and privacy-first in-memory notification count badges (no analytics, no network permission, zero disk persistence).
+> Notification Access is optional and only required for the bottom media player widget and privacy-first in-memory notification count badges (no analytics, zero disk persistence; the only network use is the in-app updater).
 
 ## Screenshots
 
@@ -83,7 +83,7 @@ Play Store builds use the same signing certificate as GitHub Releases and F-Droi
 - **Privacy-first notifications** — optional numeric badges, expandable inline notifications per surface, and Notification Hub powered by an in-memory `NotificationListenerService` with zero disk storage.
 - **Gestures & drawer hygiene** — configurable horizontal swipes, swipe down for notifications, swipe up for Search, optional double-tap to lock, and hidden apps revealed only on exact search match.
 - **Local backup & restore** — export and restore settings, favorites, folders, and optional to-dos via the system file picker with automatic Work Profile remapping.
-- **Lightweight, multilingual & private** — ~1.7 MB R8-minified APK, zero `INTERNET` permission, no ads or analytics, and full English, Italian, and Spanish localization.
+- **Lightweight, multilingual & private** — ~1.7 MB R8-minified APK, no ads or analytics, and full English, Italian, Spanish, and Indonesian (Bahasa Indonesia) localization. The `INTERNET` permission is used only by the in-app updater to check for and download new releases from this fork; downloaded APKs are verified by SHA-256 and signing certificate before the system installer opens.
 
 ---
 

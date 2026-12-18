@@ -24,6 +24,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.update.UpdateManager
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
@@ -147,6 +148,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         iconTransitionHost = HomeIconTransitionHost(this)
+        // Silent daily update check; failures never disturb the user.
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { UpdateManager.checkDailyIfDue(applicationContext) }
+        }
         lifecycleScope.launch {
             prefsRepository.homePrefs.collect { prefs ->
                 currentWidgetCount = prefs.homeWidgets.size

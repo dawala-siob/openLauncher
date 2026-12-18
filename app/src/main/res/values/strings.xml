@@ -210,7 +210,7 @@
     <string name="settings_enable_accessibility_desc">Used only to lock the screen on double-tap (reads zero screen data)</string>
     <string name="accessibility_lock_screen_desc">Used strictly to lock the screen when you double-tap empty space on Home. OpenLauncher never reads screen content or inputs.</string>
     <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
-    <string name="accessibility_disclosure_body">OpenLauncher uses Android\'s AccessibilityService API exclusively to lock your screen when you double-tap empty space on Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher does not read screen content, keystrokes, or personal data, does not collect or share any information, and has no internet access.</string>
+    <string name="accessibility_disclosure_body">OpenLauncher uses Android\'s AccessibilityService API exclusively to lock your screen when you double-tap empty space on Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher does not read screen content, keystrokes, or personal data, does not collect or share any information. Internet access is used only to check for and download app updates.</string>
     <string name="accessibility_disclosure_accept">Continue</string>
     <string name="accessibility_disclosure_decline">Not now</string>
 
@@ -219,7 +219,7 @@
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
     <string name="settings_footer_privacy">Privacy Policy</string>
 
-    <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
+    <!-- Glance Widgets, Timeline, Hub and Quick Chips -->
     <string name="glance_now_badge">NOW</string>
     <string name="glance_up_next_badge">UP NEXT</string>
     <string name="glance_all_day">All day</string>
@@ -444,4 +444,18 @@
     <string name="settings_subsection_text">Text</string>
     <string name="settings_subsection_screen">Display</string>
     <string name="settings_subsection_search">Search</string>
+
+    <!-- In-app updates -->
+    <string name="settings_section_update">Updates</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_current_version">Current version: %1$s</string>
+    <string name="settings_update_checking">Checking for updates…</string>
+    <string name="settings_update_up_to_date">Already up to date</string>
+    <string name="settings_update_available">Update available: version %1$s</string>
+    <string name="settings_update_download_install">Download &amp; install</string>
+    <string name="settings_update_downloading">Downloading… %1$d%%</string>
+    <string name="settings_update_verifying">Verifying download…</string>
+    <string name="settings_update_failed">Could not check for updates. Check your internet connection.</string>
+    <string name="settings_update_download_failed">Download failed or did not pass security verification.</string>
+    <string name="settings_update_install_permission">Allow installs from OpenLauncher, then try again.</string>
 </resources>

@@ -458,6 +458,9 @@ internal fun SystemAndBackupSettingsContent(
         subtitle = selectedLanguageLabel,
         onClick = onOpenLanguageDialog,
     )
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    UpdateSettingsSection()
 }
 
 @Composable

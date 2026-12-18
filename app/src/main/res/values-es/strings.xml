@@ -212,7 +212,7 @@
     <string name="settings_enable_accessibility_desc">Solo se usa para bloquear la pantalla con un doble toque (no lee ningún dato de la pantalla)</string>
     <string name="accessibility_lock_screen_desc">Se usa únicamente para bloquear la pantalla al tocar dos veces un espacio vacío de Inicio. OpenLauncher nunca lee el contenido de la pantalla ni las pulsaciones.</string>
     <string name="accessibility_disclosure_title">Aviso sobre el servicio de accesibilidad</string>
-    <string name="accessibility_disclosure_body">OpenLauncher usa la API AccessibilityService de Android exclusivamente para bloquear la pantalla cuando tocas dos veces un espacio vacío de Inicio (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher no lee el contenido de la pantalla, las pulsaciones ni datos personales, no recopila ni comparte información y no tiene acceso a Internet.</string>
+    <string name="accessibility_disclosure_body">OpenLauncher usa la API AccessibilityService de Android exclusivamente para bloquear la pantalla cuando tocas dos veces un espacio vacío de Inicio (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher no lee el contenido de la pantalla, las pulsaciones ni datos personales, no recopila ni comparte información. El acceso a Internet se usa solo para buscar y descargar actualizaciones de la app.</string>
     <string name="accessibility_disclosure_accept">Continuar</string>
     <string name="accessibility_disclosure_decline">Ahora no</string>
 
