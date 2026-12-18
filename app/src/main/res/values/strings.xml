@@ -459,4 +459,48 @@
     <string name="settings_update_failed">Could not check for updates. Check your internet connection.</string>
     <string name="settings_update_download_failed">Download failed or did not pass security verification.</string>
     <string name="settings_update_install_permission">Allow installs from Siobi Launcher, then try again.</string>
+
+    <!-- First-run guide, automatic backup, crash log (batch 3A) -->
+    <string name="onboarding_title">Welcome to Siobi Launcher</string>
+    <string name="onboarding_subtitle">A few optional steps to get set up. You can skip this and change everything later in Settings.</string>
+    <string name="onboarding_default_title">1. Make Siobi Launcher your Home app</string>
+    <string name="onboarding_default_body">So pressing Home always brings you here.</string>
+    <string name="onboarding_default_done">Already your Home app. Thank you!</string>
+    <string name="onboarding_default_action">Choose Home app</string>
+    <string name="onboarding_language_title">2. Language</string>
+    <string name="onboarding_language_body">Indonesian is recommended; you can change it anytime in Settings.</string>
+    <string name="onboarding_language_indonesian">Bahasa Indonesia</string>
+    <string name="onboarding_language_english">English</string>
+    <string name="onboarding_notif_title">3. Notification access (optional)</string>
+    <string name="onboarding_notif_body">Used only for notification badges, inline notifications, and the media player. Nothing is stored or sent anywhere.</string>
+    <string name="onboarding_notif_done">Notification access is on.</string>
+    <string name="onboarding_notif_action">Open notification access</string>
+    <string name="onboarding_backup_title">4. Restore a backup (optional)</string>
+    <string name="onboarding_backup_body">Bring back settings, favorites, and folders from a previous backup file, or just start fresh.</string>
+    <string name="onboarding_backup_action">Import backup</string>
+    <string name="onboarding_finish">Start using Siobi Launcher</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="settings_onboarding">First-run guide</string>
+    <string name="settings_onboarding_desc">Default launcher, language, notification access, backup import</string>
+    <string name="settings_auto_backup">Automatic weekly backup</string>
+    <string name="settings_auto_backup_desc">Every 7 days, writes one backup file (including to-dos) to your chosen folder. Checked when the launcher starts.</string>
+    <string name="settings_auto_backup_folder">Automatic backup folder</string>
+    <string name="settings_auto_backup_folder_none">Not chosen yet</string>
+    <string name="settings_auto_backup_folder_chosen">Folder chosen — tap to change</string>
+    <string name="settings_auto_backup_folder_set">Automatic backup folder set</string>
+    <string name="settings_auto_backup_now">Back up now</string>
+    <string name="settings_auto_backup_last">Last automatic backup: %1$s</string>
+    <string name="settings_auto_backup_never">No automatic backup yet</string>
+    <string name="settings_auto_backup_done">Backup saved</string>
+    <string name="settings_auto_backup_failed">Last automatic backup failed — check the folder</string>
+    <string name="settings_crash_log">Crash reports</string>
+    <string name="settings_crash_log_none">No crashes recorded on this device</string>
+    <plurals name="settings_crash_log_count">
+        <item quantity="one">%1$d report stored locally — tap to share</item>
+        <item quantity="other">%1$d reports stored locally — tap to share</item>
+    </plurals>
+    <string name="settings_crash_log_share">Share crash log</string>
+    <string name="settings_crash_log_delete">Delete crash reports</string>
+    <string name="settings_crash_log_delete_desc">Removes the local log; nothing was ever uploaded</string>
+    <string name="settings_crash_log_deleted">Crash reports deleted</string>
 </resources>

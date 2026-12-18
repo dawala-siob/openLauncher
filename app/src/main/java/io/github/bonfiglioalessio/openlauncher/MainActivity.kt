@@ -17,12 +17,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import io.github.bonfiglioalessio.openlauncher.data.backup.AutoBackupManager
+import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupRepository
+import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.update.UpdateManager
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
@@ -34,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.ui.onboarding.OnboardingScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -55,6 +61,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.util.rememberWallpaperSupportsDarkText
 import io.github.bonfiglioalessio.openlauncher.util.shouldUseDarkHomeText
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 
 interface WidgetActionController {
@@ -77,6 +84,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var prefsRepository: PrefsRepository
     @Inject lateinit var widgetHostManager: HomeWidgetHostManager
     @Inject lateinit var shortcutRepository: HomeShortcutRepository
+    @Inject lateinit var backupRepository: LauncherBackupRepository
+    @Inject lateinit var favoriteDao: FavoriteDao
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
@@ -151,11 +160,17 @@ class MainActivity : ComponentActivity() {
         // Silent daily update check; failures never disturb the user.
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching { UpdateManager.checkDailyIfDue(applicationContext) }
+            // Weekly automatic backup into the folder the user picked, if enabled.
+            runCatching {
+                AutoBackupManager.runIfDue(applicationContext, prefsRepository, backupRepository)
+            }
         }
         lifecycleScope.launch {
-            prefsRepository.homePrefs.collect { prefs ->
-                currentWidgetCount = prefs.homeWidgets.size
-            }
+            // Only the widget count matters here; don't wake on every prefs change.
+            prefsRepository.homePrefs
+                .map { it.homeWidgets.size }
+                .distinctUntilChanged()
+                .collect { count -> currentWidgetCount = count }
         }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -201,6 +216,24 @@ class MainActivity : ComponentActivity() {
                     LocalIconTransitionHost provides iconTransitionHost,
                 ) {
                     val navController = rememberNavController()
+                    var showOnboarding by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        // First run only: existing setups (stored prefs or favorites
+                        // from before the guide existed) are marked done silently.
+                        val done = prefsRepository.onboardingDone
+                            .let { flow -> withContext(Dispatchers.IO) { flow.firstOrNull() } }
+                        if (done == null) {
+                            val existing = withContext(Dispatchers.IO) {
+                                prefsRepository.hasExistingSetup() ||
+                                    favoriteDao.getAllFavoritesOnce().isNotEmpty()
+                            }
+                            if (existing) {
+                                prefsRepository.setOnboardingDone(true)
+                            } else {
+                                showOnboarding = true
+                            }
+                        }
+                    }
 
                     LaunchedEffect(Unit) {
                         if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
@@ -227,8 +260,18 @@ class MainActivity : ComponentActivity() {
                         composable("settings") {
                             SettingsScreen(
                                 onBack = { navController.popBackStack() },
+                                onOpenOnboarding = { showOnboarding = true },
                             )
                         }
+                    }
+                    if (showOnboarding) {
+                        OnboardingScreen(
+                            backupRepository = backupRepository,
+                            onFinish = {
+                                showOnboarding = false
+                                lifecycleScope.launch { prefsRepository.setOnboardingDone(true) }
+                            },
+                        )
                     }
                 }
             }

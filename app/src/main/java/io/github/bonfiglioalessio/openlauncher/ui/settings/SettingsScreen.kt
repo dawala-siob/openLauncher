@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -55,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.backup.AutoBackupManager
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -72,6 +74,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
+import io.github.bonfiglioalessio.openlauncher.util.CrashLog
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -96,6 +99,7 @@ import java.time.LocalDate
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenOnboarding: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -200,8 +204,14 @@ fun SettingsScreen(
         showIconPackDialog,
         homePrefs.iconPackPackage,
     ) {
-        value = withContext(Dispatchers.IO) {
-            IconPackManager.queryInstalledIconPacks(context.packageManager)
+        // Querying installed icon packs scans packages; only pay for it when
+        // the picker is actually open (or to label a non-default selection).
+        value = if (!showIconPackDialog && homePrefs.iconPackPackage == null) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) {
+                IconPackManager.queryInstalledIconPacks(context.packageManager)
+            }
         }
     }
     val systemDefaultLabel = stringResource(R.string.icon_pack_system_default)
@@ -346,6 +356,44 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    val autoBackupPrefs by prefsRepository.autoBackup.collectAsStateWithLifecycle(
+        initialValue = io.github.bonfiglioalessio.openlauncher.data.repository.AutoBackupPrefs(),
+    )
+    var crashReportCount by remember { mutableStateOf(0) }
+    LaunchedEffect(selectedCategory) {
+        if (selectedCategory == SettingsCategory.SYSTEM_AND_BACKUP) {
+            crashReportCount = withContext(Dispatchers.IO) { CrashLog.count(context) }
+        }
+    }
+    val autoBackupFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            scope.launch {
+                prefsRepository.setAutoBackupTreeUri(uri.toString())
+                prefsRepository.setAutoBackupEnabled(true)
+                context.showToast(resources.getString(R.string.settings_auto_backup_folder_set))
+            }
+        }
+    }
+    val autoBackupLastLabel = if (autoBackupPrefs.lastAtMillis > 0L) {
+        resources.getString(
+            R.string.settings_auto_backup_last,
+            java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.MEDIUM,
+                java.text.DateFormat.SHORT,
+            ).format(java.util.Date(autoBackupPrefs.lastAtMillis)),
+        )
+    } else {
+        stringResource(R.string.settings_auto_backup_never)
     }
 
     LaunchedEffect(showEditWidgets) {
@@ -568,12 +616,47 @@ fun SettingsScreen(
 
                         SettingsCategory.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
                             selectedLanguageLabel = selectedLanguageLabel,
+                            autoBackupEnabled = autoBackupPrefs.enabled,
+                            autoBackupFolderChosen = autoBackupPrefs.treeUri != null,
+                            autoBackupLastLabel = autoBackupLastLabel,
+                            autoBackupLastFailed = autoBackupPrefs.lastFailed,
+                            crashReportCount = crashReportCount,
                             onExportBackup = { showExportBackup = true },
                             onImportBackup = {
                                 // Some file managers label .json files as plain text or binary.
                                 importLauncher.launch(
                                     arrayOf("application/json", "text/plain", "application/octet-stream"),
                                 )
+                            },
+                            onAutoBackupEnabledChange = { enabled ->
+                                scope.launch { prefsRepository.setAutoBackupEnabled(enabled) }
+                                if (enabled && autoBackupPrefs.treeUri == null) {
+                                    autoBackupFolderLauncher.launch(null)
+                                }
+                            },
+                            onChooseAutoBackupFolder = { autoBackupFolderLauncher.launch(null) },
+                            onAutoBackupNow = {
+                                if (autoBackupPrefs.treeUri == null) {
+                                    autoBackupFolderLauncher.launch(null)
+                                } else {
+                                    scope.launch {
+                                        val ok = AutoBackupManager.runNow(
+                                            context,
+                                            prefsRepository,
+                                            backupRepository,
+                                            autoBackupPrefs,
+                                        )
+                                        context.showToast(
+                                            resources.getString(
+                                                if (ok) {
+                                                    R.string.settings_auto_backup_done
+                                                } else {
+                                                    R.string.settings_auto_backup_failed
+                                                },
+                                            ),
+                                        )
+                                    }
+                                }
                             },
                             onRefreshApps = {
                                 scope.launch {
@@ -583,6 +666,38 @@ fun SettingsScreen(
                             },
                             onOpenDefaultLauncher = { context.openDefaultLauncherSettings() },
                             onOpenLanguageDialog = { showLanguageDialog = true },
+                            onOpenOnboarding = onOpenOnboarding,
+                            onShareCrashLog = {
+                                if (crashReportCount > 0) {
+                                    runCatching {
+                                        val uri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            CrashLog.file(context),
+                                        )
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(
+                                            Intent.createChooser(
+                                                share,
+                                                resources.getString(R.string.settings_crash_log_share),
+                                            ),
+                                        )
+                                    }
+                                }
+                            },
+                            onDeleteCrashLog = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { CrashLog.clear(context) }
+                                    crashReportCount = 0
+                                    context.showToast(
+                                        resources.getString(R.string.settings_crash_log_deleted),
+                                    )
+                                }
+                            },
                         )
                     }
                 }

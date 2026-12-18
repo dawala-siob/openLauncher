@@ -66,7 +66,7 @@ internal fun ExportBackupDialog(
 
 /** Asks before a restore, since it replaces the current setup. */
 @Composable
-internal fun RestoreBackupDialog(
+fun RestoreBackupDialog(
     replacesTodos: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,

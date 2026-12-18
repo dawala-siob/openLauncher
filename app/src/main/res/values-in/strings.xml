@@ -458,4 +458,48 @@
     <string name="settings_update_failed">Gagal memeriksa pembaruan. Periksa koneksi internet.</string>
     <string name="settings_update_download_failed">Unduhan gagal atau tidak lolos verifikasi keamanan.</string>
     <string name="settings_update_install_permission">Izinkan pemasangan dari Siobi Launcher, lalu coba lagi.</string>
+
+    <!-- Panduan awal, backup otomatis, laporan crash (batch 3A) -->
+    <string name="onboarding_title">Selamat datang di Siobi Launcher</string>
+    <string name="onboarding_subtitle">Beberapa langkah opsional untuk memulai. Boleh dilewati; semuanya bisa diubah nanti di Pengaturan.</string>
+    <string name="onboarding_default_title">1. Jadikan Siobi Launcher aplikasi Beranda</string>
+    <string name="onboarding_default_body">Agar tombol Beranda selalu membawa Bos ke sini.</string>
+    <string name="onboarding_default_done">Sudah jadi aplikasi Beranda. Terima kasih!</string>
+    <string name="onboarding_default_action">Pilih aplikasi Beranda</string>
+    <string name="onboarding_language_title">2. Bahasa</string>
+    <string name="onboarding_language_body">Bahasa Indonesia disarankan; bisa diganti kapan pun di Pengaturan.</string>
+    <string name="onboarding_language_indonesian">Bahasa Indonesia</string>
+    <string name="onboarding_language_english">English</string>
+    <string name="onboarding_notif_title">3. Akses notifikasi (opsional)</string>
+    <string name="onboarding_notif_body">Hanya untuk badge notifikasi, notifikasi sebaris, dan pemutar media. Tidak ada yang disimpan atau dikirim ke mana pun.</string>
+    <string name="onboarding_notif_done">Akses notifikasi sudah aktif.</string>
+    <string name="onboarding_notif_action">Buka akses notifikasi</string>
+    <string name="onboarding_backup_title">4. Pulihkan backup (opsional)</string>
+    <string name="onboarding_backup_body">Kembalikan pengaturan, favorit, dan folder dari file backup sebelumnya, atau mulai baru saja.</string>
+    <string name="onboarding_backup_action">Impor backup</string>
+    <string name="onboarding_finish">Mulai pakai Siobi Launcher</string>
+    <string name="onboarding_skip">Lewati dulu</string>
+    <string name="settings_onboarding">Panduan awal</string>
+    <string name="settings_onboarding_desc">Launcher default, bahasa, akses notifikasi, impor backup</string>
+    <string name="settings_auto_backup">Backup otomatis mingguan</string>
+    <string name="settings_auto_backup_desc">Setiap 7 hari, menulis satu file backup (termasuk daftar tugas) ke folder pilihan Bos. Diperiksa saat launcher dibuka.</string>
+    <string name="settings_auto_backup_folder">Folder backup otomatis</string>
+    <string name="settings_auto_backup_folder_none">Belum dipilih</string>
+    <string name="settings_auto_backup_folder_chosen">Folder sudah dipilih — ketuk untuk mengganti</string>
+    <string name="settings_auto_backup_folder_set">Folder backup otomatis tersimpan</string>
+    <string name="settings_auto_backup_now">Backup sekarang</string>
+    <string name="settings_auto_backup_last">Backup otomatis terakhir: %1$s</string>
+    <string name="settings_auto_backup_never">Belum ada backup otomatis</string>
+    <string name="settings_auto_backup_done">Backup tersimpan</string>
+    <string name="settings_auto_backup_failed">Backup otomatis terakhir gagal — periksa foldernya</string>
+    <string name="settings_crash_log">Laporan crash</string>
+    <string name="settings_crash_log_none">Tidak ada crash tercatat di perangkat ini</string>
+    <plurals name="settings_crash_log_count">
+        <item quantity="one">%1$d laporan tersimpan lokal — ketuk untuk membagikan</item>
+        <item quantity="other">%1$d laporan tersimpan lokal — ketuk untuk membagikan</item>
+    </plurals>
+    <string name="settings_crash_log_share">Bagikan log crash</string>
+    <string name="settings_crash_log_delete">Hapus laporan crash</string>
+    <string name="settings_crash_log_delete_desc">Menghapus log lokal; tidak pernah ada yang diunggah</string>
+    <string name="settings_crash_log_deleted">Laporan crash terhapus</string>
 </resources>

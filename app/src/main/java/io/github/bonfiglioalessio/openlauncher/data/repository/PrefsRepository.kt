@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -168,6 +169,13 @@ class PrefsRepository internal constructor(
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
         val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
+        /** Null until the first-run guide is finished/skipped or an existing setup is detected. */
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        /** SAF tree URI the user picked for automatic backups; device-local, never backed up. */
+        val AUTO_BACKUP_TREE_URI = stringPreferencesKey("auto_backup_tree_uri")
+        val AUTO_BACKUP_LAST_AT = longPreferencesKey("auto_backup_last_at")
+        val AUTO_BACKUP_LAST_FAILED = booleanPreferencesKey("auto_backup_last_failed")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -529,6 +537,49 @@ class PrefsRepository internal constructor(
         dataStore.edit { it[WIDGET_CORNER_RADIUS_DP] = clampWidgetCornerRadiusDp(radiusDp) }
     }
 
+    /** Null when the first-run guide has never been resolved on this install. */
+    val onboardingDone: Flow<Boolean?> = dataStore.data
+        .map { it[ONBOARDING_DONE] }
+        .distinctUntilChanged()
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        dataStore.edit { it[ONBOARDING_DONE] = done }
+    }
+
+    /**
+     * True when this install already carries a setup from before the guide existed:
+     * any stored preference other than the batch-3A keys themselves. A fresh install
+     * has an empty store, so the guide shows exactly once there.
+     */
+    suspend fun hasExistingSetup(): Boolean =
+        hasExistingSetupKeys(snapshot().asMap().keys.map { it.name })
+
+    val autoBackup: Flow<AutoBackupPrefs> = dataStore.data.map { p ->
+        AutoBackupPrefs(
+            enabled = p[AUTO_BACKUP_ENABLED] ?: false,
+            treeUri = p[AUTO_BACKUP_TREE_URI]?.takeIf { it.isNotBlank() },
+            lastAtMillis = p[AUTO_BACKUP_LAST_AT] ?: 0L,
+            lastFailed = p[AUTO_BACKUP_LAST_FAILED] ?: false,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setAutoBackupEnabled(enabled: Boolean) {
+        dataStore.edit { it[AUTO_BACKUP_ENABLED] = enabled }
+    }
+
+    suspend fun setAutoBackupTreeUri(uri: String?) {
+        dataStore.edit { prefs ->
+            if (uri.isNullOrBlank()) prefs.remove(AUTO_BACKUP_TREE_URI) else prefs[AUTO_BACKUP_TREE_URI] = uri
+        }
+    }
+
+    suspend fun recordAutoBackupResult(atMillis: Long, success: Boolean) {
+        dataStore.edit { prefs ->
+            if (success) prefs[AUTO_BACKUP_LAST_AT] = atMillis
+            prefs[AUTO_BACKUP_LAST_FAILED] = !success
+        }
+    }
+
     /** The stored values as they are now, for a backup. */
     suspend fun snapshot(): Preferences = dataStore.data.first()
 
@@ -549,3 +600,20 @@ class PrefsRepository internal constructor(
         }
     }
 }
+
+/** Automatic-backup state; the tree URI is device-local and excluded from backups. */
+data class AutoBackupPrefs(
+    val enabled: Boolean = false,
+    val treeUri: String? = null,
+    val lastAtMillis: Long = 0L,
+    val lastFailed: Boolean = false,
+)
+
+/** Keys written by batch 3A itself; anything else means a pre-guide setup exists. */
+internal val BATCH_3A_PREF_KEYS = setOf(
+    "onboarding_done", "auto_backup_enabled", "auto_backup_tree_uri",
+    "auto_backup_last_at", "auto_backup_last_failed",
+)
+
+internal fun hasExistingSetupKeys(storedKeyNames: Collection<String>): Boolean =
+    storedKeyNames.any { it !in BATCH_3A_PREF_KEYS }

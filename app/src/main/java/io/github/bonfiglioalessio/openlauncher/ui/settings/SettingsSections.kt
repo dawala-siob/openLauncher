@@ -423,11 +423,22 @@ internal fun NavigationAndSearchSettingsContent(
 @Composable
 internal fun SystemAndBackupSettingsContent(
     selectedLanguageLabel: String,
+    autoBackupEnabled: Boolean,
+    autoBackupFolderChosen: Boolean,
+    autoBackupLastLabel: String,
+    autoBackupLastFailed: Boolean,
+    crashReportCount: Int,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    onAutoBackupEnabledChange: (Boolean) -> Unit,
+    onChooseAutoBackupFolder: () -> Unit,
+    onAutoBackupNow: () -> Unit,
     onRefreshApps: () -> Unit,
     onOpenDefaultLauncher: () -> Unit,
     onOpenLanguageDialog: () -> Unit,
+    onOpenOnboarding: () -> Unit,
+    onShareCrashLog: () -> Unit,
+    onDeleteCrashLog: () -> Unit,
 ) {
     SectionHeader(stringResource(R.string.settings_section_backup))
     SettingsAction(
@@ -439,6 +450,32 @@ internal fun SystemAndBackupSettingsContent(
         title = stringResource(R.string.settings_backup_import),
         subtitle = stringResource(R.string.settings_backup_import_desc),
         onClick = onImportBackup,
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_auto_backup),
+        subtitle = stringResource(R.string.settings_auto_backup_desc),
+        checked = autoBackupEnabled,
+        onCheckedChange = onAutoBackupEnabledChange,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_auto_backup_folder),
+        subtitle = stringResource(
+            if (autoBackupFolderChosen) {
+                R.string.settings_auto_backup_folder_chosen
+            } else {
+                R.string.settings_auto_backup_folder_none
+            },
+        ),
+        onClick = onChooseAutoBackupFolder,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_auto_backup_now),
+        subtitle = if (autoBackupLastFailed) {
+            stringResource(R.string.settings_auto_backup_failed)
+        } else {
+            autoBackupLastLabel
+        },
+        onClick = onAutoBackupNow,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -458,6 +495,11 @@ internal fun SystemAndBackupSettingsContent(
         subtitle = selectedLanguageLabel,
         onClick = onOpenLanguageDialog,
     )
+    SettingsAction(
+        title = stringResource(R.string.settings_onboarding),
+        subtitle = stringResource(R.string.settings_onboarding_desc),
+        onClick = onOpenOnboarding,
+    )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     UpdateSettingsSection()
@@ -470,6 +512,26 @@ internal fun SystemAndBackupSettingsContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
     )
+    SettingsAction(
+        title = stringResource(R.string.settings_crash_log),
+        subtitle = if (crashReportCount == 0) {
+            stringResource(R.string.settings_crash_log_none)
+        } else {
+            pluralStringResource(
+                R.plurals.settings_crash_log_count,
+                crashReportCount,
+                crashReportCount,
+            )
+        },
+        onClick = onShareCrashLog,
+    )
+    if (crashReportCount > 0) {
+        SettingsAction(
+            title = stringResource(R.string.settings_crash_log_delete),
+            subtitle = stringResource(R.string.settings_crash_log_delete_desc),
+            onClick = onDeleteCrashLog,
+        )
+    }
 }
 
 @Composable

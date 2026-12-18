@@ -2,4 +2,6 @@
 <paths>
     <!-- Downloaded update APKs live in cacheDir/updates. -->
     <cache-path name="updates" path="updates/" />
+    <!-- Local crash log, shared only when the user exports it from Settings. -->
+    <files-path name="crash_log" path="crash_log.txt" />
 </paths>
