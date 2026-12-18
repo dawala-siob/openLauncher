@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenLauncher</string>
+    <string name="app_name">Siobi Launcher</string>
     <bool name="language_supported">true</bool>
     <string name="search_placeholder">Cerca app</string>
     <string name="last_search_result">Ultimo risultato</string>
@@ -166,7 +166,7 @@
     <string name="settings_refresh_apps_desc">Ricarica le app installate e svuota la cache icone</string>
     <string name="toast_apps_refreshed">Lista aggiornata: %1$d app</string>
     <string name="settings_default_launcher">Imposta come launcher predefinito</string>
-    <string name="settings_default_launcher_desc">Scegli OpenLauncher come schermata Home di sistema</string>
+    <string name="settings_default_launcher_desc">Scegli Siobi Launcher come schermata Home di sistema</string>
     <string name="settings_language">Lingua</string>
     <string name="settings_language_system">Predefinita del sistema</string>
     <string name="settings_language_system_desc">Segui la lingua del dispositivo</string>
@@ -210,16 +210,17 @@
     <string name="settings_double_tap_lock_desc">Tocca due volte lo sfondo in Home per spegnere il display</string>
     <string name="settings_enable_accessibility">Abilita servizio di accessibilità</string>
     <string name="settings_enable_accessibility_desc">Usato solo per spegnere lo schermo al doppio tocco (non legge alcun dato)</string>
-    <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco sullo sfondo vuoto in Home. OpenLauncher non legge mai contenuti o input.</string>
+    <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco sullo sfondo vuoto in Home. Siobi Launcher non legge mai contenuti o input.</string>
     <string name="accessibility_disclosure_title">Informativa sul servizio di accessibilità</string>
-    <string name="accessibility_disclosure_body">OpenLauncher utilizza l\'API AccessibilityService di Android esclusivamente per bloccare lo schermo quando fai doppio tocco sullo sfondo vuoto in Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher non legge mai contenuti dello schermo, digitazioni o dati personali, non raccoglie né condivide alcuna informazione. L\'accesso a Internet è usato solo per controllare e scaricare gli aggiornamenti dell\'app.</string>
+    <string name="accessibility_disclosure_body">Siobi Launcher utilizza l\'API AccessibilityService di Android esclusivamente per bloccare lo schermo quando fai doppio tocco sullo sfondo vuoto in Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nSiobi Launcher non legge mai contenuti dello schermo, digitazioni o dati personali, non raccoglie né condivide alcuna informazione. L\'accesso a Internet è usato solo per controllare e scaricare gli aggiornamenti dell\'app.</string>
     <string name="accessibility_disclosure_accept">Continua</string>
     <string name="accessibility_disclosure_decline">Non ora</string>
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
-    <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
-    <string name="settings_footer_privacy">Informativa sulla privacy</string>
+    <string name="settings_footer_license">mrobis Studio · Open-source (GPL-3.0) · fork di OpenLauncher di Alessio Bonfiglio</string>
+    <string name="settings_footer_repo">github.com/dawala-siob/openLauncher</string>
+    <string name="settings_section_about">Informazioni</string>
+    <string name="settings_about_desc">Di mrobis Studio. Fork di OpenLauncher di bonfiglioalessio (GPL-3.0), ispirato a Niagara Launcher; OpenLauncher è a sua volta un fork di yLauncher.</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">ORA</string>
@@ -364,7 +365,7 @@
     <string name="edit_widgets_add">Aggiungi widget</string>
     <string name="edit_widgets_tip_long_press">Tieni premuto su un widget in Home per personalizzare</string>
     <string name="edit_widgets_monochrome_theme">Tema monocromatico</string>
-    <string name="edit_widgets_monochrome_theme_desc">Mostra i widget in Home nello stile scuro monocromatico di OpenLauncher</string>
+    <string name="edit_widgets_monochrome_theme_desc">Mostra i widget in Home nello stile scuro monocromatico di Siobi Launcher</string>
     <string name="edit_widgets_corner_radius">Raggio angoli</string>
     <string name="edit_widgets_corner_radius_auto">Auto</string>
     <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
@@ -404,14 +405,14 @@
     <string name="settings_backup_export">Esporta configurazione</string>
     <string name="settings_backup_export_desc">Salva impostazioni, Home e cartelle in un file</string>
     <string name="settings_backup_import">Importa configurazione</string>
-    <string name="settings_backup_import_desc">Ripristina un file esportato da OpenLauncher</string>
+    <string name="settings_backup_import_desc">Ripristina un file esportato da Siobi Launcher</string>
     <string name="backup_export_body">Il file contiene impostazioni, app nascoste, nomi e icone delle app, preferiti e cartelle. Widget, font dell\'orologio importato e cronologia di ricerca non sono inclusi.</string>
     <string name="backup_export_include_todos">Includi i To-Do</string>
     <string name="backup_export_choose_file">Scegli file</string>
     <string name="backup_export_done">Configurazione esportata</string>
     <string name="backup_export_failed">Impossibile salvare il file</string>
-    <string name="backup_import_invalid">Questo file non è un backup di OpenLauncher</string>
-    <string name="backup_import_newer">Questo backup viene da una versione più recente di OpenLauncher. Aggiorna prima l\'app.</string>
+    <string name="backup_import_invalid">Questo file non è un backup di Siobi Launcher</string>
+    <string name="backup_import_newer">Questo backup viene da una versione più recente di Siobi Launcher. Aggiorna prima l\'app.</string>
     <string name="backup_import_read_failed">Impossibile leggere il file</string>
     <string name="backup_restore_title">Sostituire la configurazione attuale?</string>
     <string name="backup_restore_body">Impostazioni, app nascoste, nomi e icone delle app, preferiti e cartelle verranno sostituiti con quelli del file. Le app non installate vengono saltate e i widget restano come sono.</string>

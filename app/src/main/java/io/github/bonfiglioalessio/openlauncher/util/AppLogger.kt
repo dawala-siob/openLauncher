@@ -7,7 +7,7 @@ import android.util.Log
  * (or any other backend) is possible in the future.
  */
 object AppLogger {
-    private const val TAG = "OpenLauncher"
+    private const val TAG = "SiobiLauncher"
 
     fun e(tag: String, msg: String, t: Throwable? = null) {
         if (t != null) Log.e(TAG, "[$tag] $msg", t) else Log.e(TAG, "[$tag] $msg")

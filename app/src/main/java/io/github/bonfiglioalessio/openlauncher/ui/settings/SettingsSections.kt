@@ -461,6 +461,15 @@ internal fun SystemAndBackupSettingsContent(
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     UpdateSettingsSection()
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_section_about))
+    Text(
+        text = stringResource(R.string.settings_about_desc),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
@@ -510,25 +519,7 @@ internal fun SettingsFooter() {
                         context.startActivity(
                             Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("https://github.com/bonfiglioalessio/openLauncher"),
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-        Text(
-            text = stringResource(R.string.settings_footer_privacy),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clickable {
-                    runCatching {
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://bonfiglioalessio.github.io/openLauncher/privacy-policy.html"),
+                                Uri.parse("https://github.com/dawala-siob/openLauncher"),
                             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }

@@ -1,57 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome (themed icon) silhouette of the Siobi Launcher icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Row 1 -->
     <path
-        android:pathData="M35.5,40m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:strokeWidth="2.1"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
+        android:pathData="M50.07,31.33L52.64,30.76L51.93,26.32L60.07,26.32L59.36,30.76L61.93,31.33L66.42,33.20L68.64,34.61L71.28,30.97L77.03,36.72L73.39,39.36L74.80,41.58L76.67,46.07L77.24,48.64L81.68,47.93L81.68,56.07L77.24,55.36L76.67,57.93L74.80,62.42L73.39,64.64L77.03,67.28L71.28,73.03L68.64,69.39L66.42,70.80L61.93,72.67L59.36,73.24L60.07,77.68L51.93,77.68L52.64,73.24L50.07,72.67L45.58,70.80L43.36,69.39L40.72,73.03L34.97,67.28L38.61,64.64L37.20,62.42L35.33,57.93L34.76,55.36L30.32,56.07L30.32,47.93L34.76,48.64L35.33,46.07L37.20,41.58L38.61,39.36L34.97,36.72L40.72,30.97L43.36,34.61L45.58,33.20ZM42.50,52.00a13.50,13.50 0 1,0 27.00,0a13.50,13.50 0 1,0 -27.00,0Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
     <path
-        android:pathData="M43,40 L56,40"
-        android:strokeWidth="2.8"
-        android:strokeLineCap="round"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-
-    <!-- Row 2 -->
-    <path
-        android:pathData="M35.5,54m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:strokeWidth="2.3"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M43,54 L58.5,54"
-        android:strokeWidth="3.0"
-        android:strokeLineCap="round"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-
-    <!-- Row 3 -->
-    <path
-        android:pathData="M35.5,68m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:strokeWidth="2.1"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M43,68 L53.5,68"
-        android:strokeWidth="2.8"
-        android:strokeLineCap="round"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-
-    <!-- Wave Alphabet Rail -->
-    <path
-        android:pathData="M75.5,33 C75.5,42.5 68.5,45.5 68.5,54 C68.5,62.5 75.5,65.5 75.5,75"
-        android:strokeWidth="2.6"
-        android:strokeLineCap="round"
-        android:strokeColor="#FFFFFFFF"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M68.5,54m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
-        android:fillColor="#FFFFFFFF" />
+        android:pathData="M33.00,59.00h12.00a6.00,6.00 0 0 1 6.00,6.00v12.00a6.00,6.00 0 0 1 -6.00,6.00h-12.00a6.00,6.00 0 0 1 -6.00,-6.00v-12.00a6.00,6.00 0 0 1 6.00,-6.00ZM33.50,63.50h2.50a2.00,2.00 0 0 1 2.00,2.00v2.50a2.00,2.00 0 0 1 -2.00,2.00h-2.50a2.00,2.00 0 0 1 -2.00,-2.00v-2.50a2.00,2.00 0 0 1 2.00,-2.00ZM33.50,72.00h2.50a2.00,2.00 0 0 1 2.00,2.00v2.50a2.00,2.00 0 0 1 -2.00,2.00h-2.50a2.00,2.00 0 0 1 -2.00,-2.00v-2.50a2.00,2.00 0 0 1 2.00,-2.00ZM42.00,63.50h2.50a2.00,2.00 0 0 1 2.00,2.00v2.50a2.00,2.00 0 0 1 -2.00,2.00h-2.50a2.00,2.00 0 0 1 -2.00,-2.00v-2.50a2.00,2.00 0 0 1 2.00,-2.00ZM42.00,72.00h2.50a2.00,2.00 0 0 1 2.00,2.00v2.50a2.00,2.00 0 0 1 -2.00,2.00h-2.50a2.00,2.00 0 0 1 -2.00,-2.00v-2.50a2.00,2.00 0 0 1 2.00,-2.00Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
 </vector>

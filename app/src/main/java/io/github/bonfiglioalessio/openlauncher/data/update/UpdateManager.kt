@@ -157,7 +157,7 @@ object UpdateManager {
         onProgress: (percent: Int) -> Unit,
     ): File? {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val target = File(dir, "OpenLauncher-${info.versionName}.apk")
+        val target = File(dir, "SiobiLauncher-${info.versionName}.apk")
         val partial = File(dir, target.name + ".part")
         val connection = openConnection(info.apkUrl)
         try {
@@ -190,7 +190,7 @@ object UpdateManager {
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "OpenLauncher-Updater")
+            setRequestProperty("User-Agent", "SiobiLauncher-Updater")
         }
 
     private fun hasSameSignatureAsInstalled(context: Context, apk: File): Boolean {

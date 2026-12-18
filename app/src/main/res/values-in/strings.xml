@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenLauncher</string>
+    <string name="app_name">Siobi Launcher</string>
     <!-- Penanda non-UI: true hanya di file terjemahan values-<tag>. -->
     <bool name="language_supported">true</bool>
     <string name="search_placeholder">Cari aplikasi</string>
@@ -164,7 +164,7 @@
     <string name="settings_refresh_apps_desc">Muat ulang aplikasi terpasang dan hapus cache ikon</string>
     <string name="toast_apps_refreshed">%1$d aplikasi disegarkan</string>
     <string name="settings_default_launcher">Jadikan launcher bawaan</string>
-    <string name="settings_default_launcher_desc">Pilih OpenLauncher sebagai layar Beranda sistem Anda</string>
+    <string name="settings_default_launcher_desc">Pilih Siobi Launcher sebagai layar Beranda sistem Anda</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_system">Bawaan sistem</string>
     <string name="settings_language_system_desc">Ikuti bahasa perangkat</string>
@@ -208,16 +208,17 @@
     <string name="settings_double_tap_lock_desc">Ketuk dua kali ruang kosong di Beranda untuk mematikan layar</string>
     <string name="settings_enable_accessibility">Aktifkan layanan aksesibilitas</string>
     <string name="settings_enable_accessibility_desc">Hanya dipakai untuk mengunci layar saat ketuk dua kali (tidak membaca data layar)</string>
-    <string name="accessibility_lock_screen_desc">Hanya dipakai untuk mengunci layar saat Anda mengetuk dua kali ruang kosong di Beranda. OpenLauncher tidak pernah membaca isi layar atau masukan.</string>
+    <string name="accessibility_lock_screen_desc">Hanya dipakai untuk mengunci layar saat Anda mengetuk dua kali ruang kosong di Beranda. Siobi Launcher tidak pernah membaca isi layar atau masukan.</string>
     <string name="accessibility_disclosure_title">Pengungkapan Layanan Aksesibilitas</string>
-    <string name="accessibility_disclosure_body">OpenLauncher menggunakan API AccessibilityService Android semata-mata untuk mengunci layar saat Anda mengetuk dua kali ruang kosong di Beranda (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher tidak membaca isi layar, ketikan, atau data pribadi, tidak mengumpulkan atau membagikan informasi apa pun. Akses internet hanya dipakai untuk memeriksa dan mengunduh pembaruan aplikasi.</string>
+    <string name="accessibility_disclosure_body">Siobi Launcher menggunakan API AccessibilityService Android semata-mata untuk mengunci layar saat Anda mengetuk dua kali ruang kosong di Beranda (GLOBAL_ACTION_LOCK_SCREEN).\n\nSiobi Launcher tidak membaca isi layar, ketikan, atau data pribadi, tidak mengumpulkan atau membagikan informasi apa pun. Akses internet hanya dipakai untuk memeriksa dan mengunduh pembaruan aplikasi.</string>
     <string name="accessibility_disclosure_accept">Lanjut</string>
     <string name="accessibility_disclosure_decline">Nanti saja</string>
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
-    <string name="settings_footer_license">Sumber terbuka (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
-    <string name="settings_footer_privacy">Kebijakan Privasi</string>
+    <string name="settings_footer_license">mrobis Studio · Sumber terbuka (GPL-3.0) · fork OpenLauncher oleh Alessio Bonfiglio</string>
+    <string name="settings_footer_repo">github.com/dawala-siob/openLauncher</string>
+    <string name="settings_section_about">Tentang</string>
+    <string name="settings_about_desc">Oleh mrobis Studio. Fork dari OpenLauncher oleh bonfiglioalessio (GPL-3.0), terinspirasi Niagara Launcher; OpenLauncher sendiri merupakan fork dari yLauncher.</string>
     <!-- Widget Sekilas, Linimasa, Hub dan Chip Cepat -->
     <string name="glance_now_badge">SEKARANG</string>
     <string name="glance_up_next_badge">BERIKUTNYA</string>
@@ -358,7 +359,7 @@
     <string name="edit_widgets_add">Tambah widget</string>
     <string name="edit_widgets_tip_long_press">Tekan lama widget apa pun di Beranda untuk menyesuaikan</string>
     <string name="edit_widgets_monochrome_theme">Tema monokrom</string>
-    <string name="edit_widgets_monochrome_theme_desc">Menampilkan widget Beranda dalam gaya monokrom gelap OpenLauncher</string>
+    <string name="edit_widgets_monochrome_theme_desc">Menampilkan widget Beranda dalam gaya monokrom gelap Siobi Launcher</string>
     <string name="edit_widgets_corner_radius">Radius sudut</string>
     <string name="edit_widgets_corner_radius_auto">Otomatis</string>
     <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
@@ -397,14 +398,14 @@
     <string name="settings_backup_export">Ekspor pengaturan</string>
     <string name="settings_backup_export_desc">Simpan pengaturan, Beranda, dan folder ke file</string>
     <string name="settings_backup_import">Impor pengaturan</string>
-    <string name="settings_backup_import_desc">Pulihkan file hasil ekspor dari OpenLauncher</string>
+    <string name="settings_backup_import_desc">Pulihkan file hasil ekspor dari Siobi Launcher</string>
     <string name="backup_export_body">File berisi pengaturan, aplikasi tersembunyi, nama dan ikon aplikasi, favorit, dan folder. Widget, font jam yang diimpor, dan riwayat pencarian tidak termasuk.</string>
     <string name="backup_export_include_todos">Sertakan tugas</string>
     <string name="backup_export_choose_file">Pilih file</string>
     <string name="backup_export_done">Pengaturan diekspor</string>
     <string name="backup_export_failed">Tidak bisa menyimpan file</string>
-    <string name="backup_import_invalid">File ini bukan cadangan OpenLauncher</string>
-    <string name="backup_import_newer">Cadangan ini berasal dari versi OpenLauncher yang lebih baru. Perbarui aplikasinya dulu.</string>
+    <string name="backup_import_invalid">File ini bukan cadangan Siobi Launcher</string>
+    <string name="backup_import_newer">Cadangan ini berasal dari versi Siobi Launcher yang lebih baru. Perbarui aplikasinya dulu.</string>
     <string name="backup_import_read_failed">Tidak bisa membaca file</string>
     <string name="backup_restore_title">Ganti pengaturan saat ini?</string>
     <string name="backup_restore_body">Pengaturan, aplikasi tersembunyi, nama dan ikon aplikasi, favorit, dan folder akan diganti dengan yang ada di file. Aplikasi yang belum terpasang dilewati, dan widget tetap seperti semula.</string>
@@ -456,5 +457,5 @@
     <string name="settings_update_verifying">Memverifikasi unduhan…</string>
     <string name="settings_update_failed">Gagal memeriksa pembaruan. Periksa koneksi internet.</string>
     <string name="settings_update_download_failed">Unduhan gagal atau tidak lolos verifikasi keamanan.</string>
-    <string name="settings_update_install_permission">Izinkan pemasangan dari OpenLauncher, lalu coba lagi.</string>
+    <string name="settings_update_install_permission">Izinkan pemasangan dari Siobi Launcher, lalu coba lagi.</string>
 </resources>
