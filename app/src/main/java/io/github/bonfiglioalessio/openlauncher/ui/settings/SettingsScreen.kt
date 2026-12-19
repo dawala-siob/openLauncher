@@ -521,6 +521,7 @@ fun SettingsScreen(
 
                         SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
                             homePrefs = homePrefs,
+                            prefsRepository = prefsRepository,
                             themeMode = themeMode,
                             selectedPackLabel = selectedPackLabel,
                             selectedClockStyle = selectedClockStyle,
@@ -601,6 +602,7 @@ fun SettingsScreen(
 
                         SettingsCategory.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
+                            prefsRepository = prefsRepository,
                             homeItemsCount = favorites.count {
                                 "${it.packageName}|${it.userHandleString.ifBlank { "0" }}" !in vaultKeys
                             } + folders.size + homeShortcuts.count { it.appKey !in vaultKeys },

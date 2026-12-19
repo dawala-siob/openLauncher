@@ -129,6 +129,7 @@ fun FolderRow(
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
+    iconBoxSize: androidx.compose.ui.unit.Dp = 32.dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -145,7 +146,8 @@ fun FolderRow(
             fontFeatureSettings = "tnum",
         )
     }
-    val badgeLabel = formatNotificationBadge(notificationCount)
+    val design = io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign.current
+    val badgeLabel = if (design.showBadges) formatNotificationBadge(notificationCount) else null
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel
@@ -216,7 +218,7 @@ fun FolderRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
+            .padding(top = design.density.rowPaddingDp.dp, bottom = design.density.rowPaddingDp.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
@@ -226,7 +228,7 @@ fun FolderRow(
             ) {
                 FolderPreviewIcon(
                     apps = folder.apps,
-                    boxSize = 38.dp,
+                    boxSize = iconBoxSize,
                     iconSize = 14.dp,
                     cornerRadius = 10.dp,
                 )

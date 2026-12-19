@@ -43,6 +43,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -80,6 +81,7 @@ internal fun SettingsHubContent(
 @Composable
 internal fun AppearanceSettingsContent(
     homePrefs: HomePrefs,
+    prefsRepository: PrefsRepository,
     themeMode: ThemeMode,
     selectedPackLabel: String,
     selectedClockStyle: ClockStyle,
@@ -242,12 +244,13 @@ internal fun AppearanceSettingsContent(
         checked = wallpaperAutoTheme,
         onCheckedChange = onWallpaperAutoThemeChange,
     )
+    DesignSettingsSection(homePrefs = homePrefs, prefsRepository = prefsRepository)
 }
-
 
 @Composable
 internal fun HomeSettingsContent(
     homePrefs: HomePrefs,
+    prefsRepository: PrefsRepository,
     homeItemsCount: Int,
     notifAccessMissing: Boolean,
     isCalendarGranted: Boolean,
@@ -317,6 +320,7 @@ internal fun HomeSettingsContent(
         },
         onClick = onOpenEditWidgets,
     )
+    BuiltInWidgetManager(homePrefs = homePrefs, prefsRepository = prefsRepository)
     SettingsAction(
         title = stringResource(R.string.settings_quick_chips_title),
         subtitle = if (!homePrefs.showQuickChips) {

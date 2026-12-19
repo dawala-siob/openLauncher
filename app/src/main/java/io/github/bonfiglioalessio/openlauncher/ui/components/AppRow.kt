@@ -71,7 +71,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.data.model.IconShape
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
@@ -150,11 +152,38 @@ fun AppIcon(
         }
     }
 
+    val design = LocalSiobiDesign.current
+    val shape = when {
+        design.iconShape == IconShape.ORIGINAL -> null
+        LocalIsHomeSurface.current || design.iconShapeInDrawer ->
+            if (design.iconShape == IconShape.TEARDROP) {
+                RoundedCornerShape(
+                    topStartPercent = 50, topEndPercent = 50,
+                    bottomEndPercent = 50, bottomStartPercent = 12,
+                )
+            } else {
+                RoundedCornerShape(percent = design.iconShape.cornerPercent)
+            }
+        else -> null
+    }
     Box(
-        modifier = modifier.size(size),
+        modifier = modifier.size(size).then(if (shape != null) Modifier.clip(shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        val bmp = iconBitmap
+        if (iconOverride is AppIconOverride.Initial) {
+            Box(
+                modifier = Modifier.size(size).background(Color(iconOverride.argb)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = app.appLabel.trim().firstOrNull()?.uppercase() ?: "?",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = (size.value * 0.48f).sp,
+                )
+            }
+        }
+        val bmp = if (iconOverride is AppIconOverride.Initial) null else iconBitmap
         if (bmp != null) {
             Image(
                 bitmap = bmp,
@@ -250,7 +279,8 @@ fun AppRow(
             fontFeatureSettings = "tnum",
         )
     }
-    val badgeLabel = formatNotificationBadge(notificationCount)
+    val design = LocalSiobiDesign.current
+    val badgeLabel = if (design.showBadges) formatNotificationBadge(notificationCount) else null
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel && subtitle.isNullOrBlank()
@@ -336,7 +366,7 @@ fun AppRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
+            .padding(top = design.density.rowPaddingDp.dp, bottom = design.density.rowPaddingDp.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
@@ -481,7 +511,7 @@ internal fun NotificationCountBadge(
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
             .background(
-                color = HomeTextColor,
+                color = LocalSiobiDesign.current.accent,
                 shape = CircleShape,
             )
             .border(

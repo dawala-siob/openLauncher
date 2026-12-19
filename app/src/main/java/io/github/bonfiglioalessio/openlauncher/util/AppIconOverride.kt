@@ -24,10 +24,16 @@ sealed interface AppIconOverride {
         override val id: String = "$PACK_PREFIX$packPackage:$drawableName"
     }
 
+    /** Colored initial letter drawn by the launcher; [argb] is the tile color. */
+    data class Initial(val argb: Long) : AppIconOverride {
+        override val id: String = "$INITIAL_PREFIX${argb.toString(16)}"
+    }
+
     companion object {
         private const val ORIGINAL_ID = "original"
         private const val OUTLINE_PREFIX = "outline:"
         private const val PACK_PREFIX = "pack:"
+        private const val INITIAL_PREFIX = "initial:"
 
         /** Returns null for ids from an older or unknown format, so the default icon is used. */
         fun parse(id: String?): AppIconOverride? {
@@ -37,6 +43,9 @@ sealed interface AppIconOverride {
                 id.startsWith(OUTLINE_PREFIX) ->
                     OutlineGlyph.entries.firstOrNull { it.name == id.removePrefix(OUTLINE_PREFIX) }
                         ?.let(::Outline)
+                id.startsWith(INITIAL_PREFIX) ->
+                    id.removePrefix(INITIAL_PREFIX).toLongOrNull(16)
+                        ?.takeIf { it in 0..0xFFFFFFFFL }?.let(::Initial)
                 id.startsWith(PACK_PREFIX) -> {
                     val rest = id.removePrefix(PACK_PREFIX)
                     val split = rest.indexOf(':')

@@ -26,7 +26,24 @@ import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.AccentColor
+import io.github.bonfiglioalessio.openlauncher.data.model.BuiltInWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_CARD_RADIUS_DP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_HOME_ICON_DP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_SCRIM_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeLayoutMode
+import io.github.bonfiglioalessio.openlauncher.data.model.IconShape
+import io.github.bonfiglioalessio.openlauncher.data.model.ListDensity
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize
+import io.github.bonfiglioalessio.openlauncher.data.model.clampCardRadiusDp
+import io.github.bonfiglioalessio.openlauncher.data.model.clampGridColumns
+import io.github.bonfiglioalessio.openlauncher.data.model.clampHomeIconDp
+import io.github.bonfiglioalessio.openlauncher.data.model.clampScrimPercent
+import io.github.bonfiglioalessio.openlauncher.data.model.parseBuiltInWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.parseWidgetSizes
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeBuiltInWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeWidgetSizes
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
@@ -92,6 +109,18 @@ data class HomePrefs(
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
     val widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
+    val accentColor: String = AccentColor.KUNYIT.id,
+    val scrimPercent: Int = DEFAULT_SCRIM_PERCENT,
+    val cardRadiusDp: Int = DEFAULT_CARD_RADIUS_DP,
+    val listDensity: String = ListDensity.NORMAL.id,
+    val homeLayoutMode: String = HomeLayoutMode.LIST.id,
+    val gridColumns: Int = 5,
+    val homeIconSizeDp: Int = DEFAULT_HOME_ICON_DP,
+    val iconShape: String = IconShape.ORIGINAL.id,
+    val iconShapeInDrawer: Boolean = false,
+    val showBadges: Boolean = true,
+    val builtInWidgets: List<BuiltInWidget> = emptyList(),
+    val widgetSizes: Map<Int, WidgetSize> = emptyMap(),
 ) {
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
@@ -170,6 +199,18 @@ class PrefsRepository internal constructor(
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
         val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val SCRIM_PERCENT = intPreferencesKey("scrim_percent")
+        val CARD_RADIUS_DP = intPreferencesKey("card_radius_dp")
+        val LIST_DENSITY = stringPreferencesKey("list_density")
+        val HOME_LAYOUT_MODE = stringPreferencesKey("home_layout_mode")
+        val GRID_COLUMNS = intPreferencesKey("grid_columns")
+        val HOME_ICON_SIZE_DP = intPreferencesKey("home_icon_size_dp")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val ICON_SHAPE_IN_DRAWER = booleanPreferencesKey("icon_shape_in_drawer")
+        val SHOW_BADGES = booleanPreferencesKey("show_badges")
+        val BUILTIN_WIDGETS_RAW = stringPreferencesKey("builtin_widgets_raw")
+        val WIDGET_SIZES_RAW = stringPreferencesKey("widget_sizes_raw")
         /** Null until the first-run guide is finished/skipped or an existing setup is detected. */
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
@@ -264,6 +305,18 @@ class PrefsRepository internal constructor(
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
             widgetCornerRadiusDp = p[WIDGET_CORNER_RADIUS_DP]?.let(::clampWidgetCornerRadiusDp)
                 ?: WIDGET_CORNER_RADIUS_AUTO,
+            accentColor = AccentColor.fromId(p[ACCENT_COLOR]).id,
+            scrimPercent = p[SCRIM_PERCENT]?.let(::clampScrimPercent) ?: DEFAULT_SCRIM_PERCENT,
+            cardRadiusDp = p[CARD_RADIUS_DP]?.let(::clampCardRadiusDp) ?: DEFAULT_CARD_RADIUS_DP,
+            listDensity = ListDensity.fromId(p[LIST_DENSITY]).id,
+            homeLayoutMode = HomeLayoutMode.fromId(p[HOME_LAYOUT_MODE]).id,
+            gridColumns = clampGridColumns(p[GRID_COLUMNS] ?: 5),
+            homeIconSizeDp = p[HOME_ICON_SIZE_DP]?.let(::clampHomeIconDp) ?: DEFAULT_HOME_ICON_DP,
+            iconShape = IconShape.fromId(p[ICON_SHAPE]).id,
+            iconShapeInDrawer = p[ICON_SHAPE_IN_DRAWER] ?: false,
+            showBadges = p[SHOW_BADGES] ?: true,
+            builtInWidgets = parseBuiltInWidgets(p[BUILTIN_WIDGETS_RAW]),
+            widgetSizes = parseWidgetSizes(p[WIDGET_SIZES_RAW]),
         )
     }.distinctUntilChanged()
 
@@ -546,6 +599,32 @@ class PrefsRepository internal constructor(
     suspend fun setWidgetCornerRadiusDp(radiusDp: Int) {
         dataStore.edit { it[WIDGET_CORNER_RADIUS_DP] = clampWidgetCornerRadiusDp(radiusDp) }
     }
+
+    suspend fun setAccentColor(id: String) { dataStore.edit { it[ACCENT_COLOR] = AccentColor.fromId(id).id } }
+    suspend fun setScrimPercent(percent: Int) { dataStore.edit { it[SCRIM_PERCENT] = clampScrimPercent(percent) } }
+    suspend fun setCardRadiusDp(dp: Int) { dataStore.edit { it[CARD_RADIUS_DP] = clampCardRadiusDp(dp) } }
+    suspend fun setListDensity(id: String) { dataStore.edit { it[LIST_DENSITY] = ListDensity.fromId(id).id } }
+    suspend fun setHomeLayoutMode(id: String) { dataStore.edit { it[HOME_LAYOUT_MODE] = HomeLayoutMode.fromId(id).id } }
+    suspend fun setGridColumns(columns: Int) { dataStore.edit { it[GRID_COLUMNS] = clampGridColumns(columns) } }
+    suspend fun setHomeIconSizeDp(dp: Int) { dataStore.edit { it[HOME_ICON_SIZE_DP] = clampHomeIconDp(dp) } }
+    suspend fun setIconShape(id: String) { dataStore.edit { it[ICON_SHAPE] = IconShape.fromId(id).id } }
+    suspend fun setIconShapeInDrawer(enabled: Boolean) { dataStore.edit { it[ICON_SHAPE_IN_DRAWER] = enabled } }
+    suspend fun setShowBadges(show: Boolean) { dataStore.edit { it[SHOW_BADGES] = show } }
+    suspend fun setBuiltInWidgets(widgets: List<BuiltInWidget>) {
+        dataStore.edit { prefs ->
+            val raw = serializeBuiltInWidgets(widgets)
+            if (raw.isEmpty()) prefs.remove(BUILTIN_WIDGETS_RAW) else prefs[BUILTIN_WIDGETS_RAW] = raw
+        }
+    }
+    suspend fun setWidgetSize(appWidgetId: Int, size: WidgetSize) {
+        if (appWidgetId <= 0) return
+        dataStore.edit { prefs ->
+            val updated = parseWidgetSizes(prefs[WIDGET_SIZES_RAW]) + (appWidgetId to size)
+            prefs[WIDGET_SIZES_RAW] = serializeWidgetSizes(updated)
+        }
+    }
+    /** Removes every per-app picked icon (reset all). */
+    suspend fun clearCustomAppIcons() { dataStore.edit { it.remove(CUSTOM_APP_ICONS) } }
 
     /** Null when the first-run guide has never been resolved on this install. */
     val onboardingDone: Flow<Boolean?> = dataStore.data

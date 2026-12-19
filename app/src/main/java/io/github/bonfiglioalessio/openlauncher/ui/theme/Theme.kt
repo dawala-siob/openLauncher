@@ -1,7 +1,10 @@
 package io.github.bonfiglioalessio.openlauncher.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -50,13 +53,29 @@ fun OpenLauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     fontScale: Float = 1f,
     siobiBw: Boolean = false,
+    accent: Color = Color(0xFFF2B705),
+    cardRadiusDp: Int = 16,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
+    val base = when {
         siobiBw -> SiobiBwColorScheme
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+    // Accent drives primary/secondary; BW keeps its monochrome primary.
+    val colorScheme = if (siobiBw) base.copy(secondary = accent) else base.copy(
+        primary = accent,
+        secondary = accent,
+        tertiary = accent,
+    )
+    val radius = cardRadiusDp.coerceIn(0, 32).dp
+    val shapes = Shapes(
+        extraSmall = RoundedCornerShape(radius / 3),
+        small = RoundedCornerShape(radius / 2),
+        medium = RoundedCornerShape(radius),
+        large = RoundedCornerShape(radius),
+        extraLarge = RoundedCornerShape(radius),
+    )
 
     val typography = remember(fontScale) { scaledTypography(fontScale) }
 
@@ -69,6 +88,7 @@ fun OpenLauncherTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = shapes,
             typography = typography,
             content = content,
         )

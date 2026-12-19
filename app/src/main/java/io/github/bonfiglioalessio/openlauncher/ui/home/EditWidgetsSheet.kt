@@ -109,6 +109,8 @@ fun EditWidgetsSheet(
     onCornerRadiusChange: (Int) -> Unit = {},
     /** Vault widgets stay stored (data preserved) but are never shown or counted. */
     vaultKeys: Set<String> = emptySet(),
+    widgetSizes: Map<Int, io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize> = emptyMap(),
+    onWidgetSizeChange: (Int, io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize) -> Unit = { _, _ -> },
 ) {
     val editList = remember { activeWidgets.toMutableStateList() }
     var didReorder by remember { mutableStateOf(false) }
@@ -204,6 +206,8 @@ fun EditWidgetsSheet(
                 onReconfigure = onReconfigure,
                 onRemove = onRemove,
                 onOpenPicker = { showingPicker = true },
+                widgetSizes = widgetSizes,
+                onWidgetSizeChange = onWidgetSizeChange,
                 onDismiss = onDismiss,
             )
         } else {
@@ -249,6 +253,8 @@ private fun WidgetManagerContent(
     onRemove: (Int) -> Unit,
     onOpenPicker: () -> Unit,
     onDismiss: () -> Unit,
+    widgetSizes: Map<Int, io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize> = emptyMap(),
+    onWidgetSizeChange: (Int, io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val pm = context.packageManager
@@ -430,6 +436,20 @@ private fun WidgetManagerContent(
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
+                        }
+                        TextButton(
+                            onClick = {
+                                val current = widgetSizes[widget.appWidgetId]
+                                    ?: io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize.MEDIUM
+                                onWidgetSizeChange(widget.appWidgetId, current.next())
+                            },
+                        ) {
+                            Text(
+                                text = (widgetSizes[widget.appWidgetId]
+                                    ?: io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize.MEDIUM)
+                                    .id.uppercase().take(1),
+                                color = SheetInk.copy(alpha = 0.72f),
+                            )
                         }
                         IconButton(
                             onClick = { onRemove(widget.appWidgetId) },

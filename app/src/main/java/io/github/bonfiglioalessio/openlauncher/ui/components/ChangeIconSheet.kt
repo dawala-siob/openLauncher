@@ -170,6 +170,41 @@ fun ChangeIconSheet(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
+                SectionTitle(stringResource(R.string.change_icon_initial))
+            }
+            items(
+                io.github.bonfiglioalessio.openlauncher.data.model.AccentColor.entries,
+                key = { "initial:${it.id}" },
+            ) { accent ->
+                val choice = AppIconOverride.Initial(accent.argb)
+                IconCell(
+                    selected = current == choice,
+                    onClick = { pick(choice) },
+                    loader = { sizePx, _ ->
+                        val bitmap = android.graphics.Bitmap.createBitmap(
+                            sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888,
+                        )
+                        val canvas = android.graphics.Canvas(bitmap)
+                        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                        paint.color = accent.argb.toInt()
+                        canvas.drawRoundRect(
+                            0f, 0f, sizePx.toFloat(), sizePx.toFloat(),
+                            sizePx * 0.22f, sizePx * 0.22f, paint,
+                        )
+                        paint.color = android.graphics.Color.WHITE
+                        paint.textAlign = android.graphics.Paint.Align.CENTER
+                        paint.textSize = sizePx * 0.52f
+                        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        val letter = app.appLabel.trim().firstOrNull()?.uppercase() ?: "?"
+                        val y = sizePx / 2f - (paint.descent() + paint.ascent()) / 2f
+                        canvas.drawText(letter, sizePx / 2f, y, paint)
+                        bitmap.asImageBitmap()
+                    },
+                    invertInLightSheet = false,
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionTitle(stringResource(R.string.change_icon_outline))
             }
             items(OutlineGlyph.entries, key = { "outline:${it.name}" }) { glyph ->

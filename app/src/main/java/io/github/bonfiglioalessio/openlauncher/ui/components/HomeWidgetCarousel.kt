@@ -79,6 +79,7 @@ fun HomeWidgetCarousel(
     monochromeTheme: Boolean = true,
     cornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
     dotsContentDescription: String? = null,
+    widgetSizes: Map<Int, io.github.bonfiglioalessio.openlauncher.data.model.WidgetSize> = emptyMap(),
 ) {
     val slots = remember(hasGlanceContent, widgets) {
         buildCarouselSlots(
@@ -117,10 +118,17 @@ fun HomeWidgetCarousel(
             .fillMaxWidth()
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
     ) {
+        val currentSlot = slots.getOrNull(pagerState.currentPage)
+        val targetHeightDp = when (currentSlot) {
+            is CarouselSlot.Widget -> widgetSizes[currentSlot.appWidgetId]?.heightDp
+                ?.let { it + 68 } ?: carouselHeight.heightDp
+            else -> carouselHeight.heightDp
+        }
+        val animatedHeight by animateDpAsState(targetValue = targetHeightDp.dp, label = "carouselHeight")
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(carouselHeight.heightDp.dp)
+                .height(animatedHeight)
                 .pointerInput(pagerState) {
                     val slop = viewConfiguration.touchSlop
                     val timeoutMs = maxOf(viewConfiguration.longPressTimeoutMillis, 550L)
@@ -219,7 +227,7 @@ fun HomeWidgetCarousel(
                                         hostManager.updateHostViewSize(
                                             view = hostView,
                                             widthDp = widthDp,
-                                            heightDp = carouselHeight.heightDp,
+                                            heightDp = widgetSizes[resolved.stored.appWidgetId]?.heightDp?.let { it + 68 } ?: carouselHeight.heightDp,
                                         )
                                     }
                                 }

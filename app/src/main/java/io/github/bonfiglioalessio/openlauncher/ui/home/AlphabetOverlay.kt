@@ -304,7 +304,13 @@ fun AlphabetOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(LocalOverlayText.current.listScrim)
+            .background(
+                LocalOverlayText.current.listScrim.copy(
+                    alpha = io.github.bonfiglioalessio.openlauncher.data.model.scrimAlpha(
+                        io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign.current.scrimPercent,
+                    ),
+                ),
+            )
             .pointerInput(leftHandMode, isScrubbing, isActive) {
                 if (isScrubbing || !isActive) return@pointerInput
                 awaitEachGesture {
@@ -449,6 +455,8 @@ fun AlphabetOverlay(
                             }
                             if (inlineNotificationsEnabled && inlineNotificationActions != null) {
                                 ExpandableAppRow(
+                                    iconSize = io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign.current
+                                        .let { if (it.iconShapeInDrawer) it.homeIconSizeDp.dp else 32.dp },
                                     app = appItem,
                                     badgeCount = if (showNotificationBadges) {
                                         notificationPreviews[appItem.appKey]?.count ?: 0
@@ -475,6 +483,8 @@ fun AlphabetOverlay(
                                 )
                             } else {
                                 AppRow(
+                                    iconSize = io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign.current
+                                        .let { if (it.iconShapeInDrawer) it.homeIconSizeDp.dp else 32.dp },
                                     app = appItem,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },

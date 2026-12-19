@@ -41,7 +41,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.onboarding.OnboardingScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.ui.theme.toSiobiDesign
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
@@ -208,6 +210,10 @@ class MainActivity : ComponentActivity() {
                 prefsRepository.homePrefs.map { it.wallpaperDimPercent }.distinctUntilChanged()
             }
             val wallpaperDimPercent by wallpaperDimFlow.collectAsState(initial = 0)
+            val designPrefs by prefsRepository.homePrefs.collectAsState(
+                initial = io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs(),
+            )
+            val siobiDesign = remember(designPrefs) { designPrefs.toSiobiDesign() }
             val homeDarkText = shouldUseDarkHomeText(
                 wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
                 wallpaperDimPercent = wallpaperDimPercent,
@@ -231,11 +237,14 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 fontScale = fontScale,
                 siobiBw = themeMode == ThemeMode.SIOBI_BW,
+                accent = siobiDesign.accent,
+                cardRadiusDp = siobiDesign.cardRadiusDp,
             ) {
                 CompositionLocalProvider(
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
+                    LocalSiobiDesign provides siobiDesign,
                     LocalAppLocale provides appLocale,
                     LocalIconTransitionHost provides iconTransitionHost,
                 ) {

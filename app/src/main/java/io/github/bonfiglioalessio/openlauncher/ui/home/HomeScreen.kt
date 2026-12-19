@@ -155,6 +155,14 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeLayoutMode
+import io.github.bonfiglioalessio.openlauncher.data.model.gridRows
+import io.github.bonfiglioalessio.openlauncher.data.model.scrimAlpha
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.BuiltInWidgetCard
+import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationCountBadge
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSiobiDesign
 
 @Composable
 fun HomeScreen(
@@ -615,6 +623,20 @@ fun HomeScreen(
                     else Modifier
                 ),
         ) {
+        // Readability scrim over busy/bright wallpapers (user slider, rc.8).
+        val scrim = scrimAlpha(homePrefs.scrimPercent)
+        if (scrim > 0f) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(
+                            (if (homeDarkText) Color.White else Color.Black).copy(alpha = scrim * 0.55f),
+                            (if (homeDarkText) Color.White else Color.Black).copy(alpha = scrim),
+                        ),
+                    ),
+                ),
+            )
+        }
         // 1. Immersive Wallpaper-First Home Layer
         AreaTextScale(homePrefs.homeTextScale) {
         Box(
@@ -817,6 +839,24 @@ fun HomeScreen(
                     )
                 }
 
+                if (homePrefs.builtInWidgets.isNotEmpty()) {
+                    item(key = "home_builtin_widgets") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            homePrefs.builtInWidgets.forEach { widget ->
+                                BuiltInWidgetCard(
+                                    widget = widget,
+                                    nowMillis = nowMillis,
+                                    onOpenSearch = { viewModel.openSearch() },
+                                    onOpenTimeline = { viewModel.openTimeline() },
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (hasCarouselWidgets) {
                     item(key = "home_widget_carousel") {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -852,6 +892,7 @@ fun HomeScreen(
                                 onOpenWidgetManager = { modals.showEditWidgets = true },
                                 onBoundsChanged = { carouselBoundsHolder.rect = it },
                                 dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
+                                widgetSizes = homePrefs.widgetSizes,
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                         }
@@ -904,6 +945,81 @@ fun HomeScreen(
                             )
                         }
                     }
+                } else if (HomeLayoutMode.fromId(homePrefs.homeLayoutMode) == HomeLayoutMode.GRID) {
+                    // Grid favorites (vault-filtered homeEntries, same order as list mode).
+                    items(
+                        items = gridRows(homeEntries, homePrefs.gridColumns),
+                        key = { row -> row.joinToString("|") { it.stableKey } },
+                    ) { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            row.forEach { entry ->
+                                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                    when (entry) {
+                                        is HomeEntry.App -> HomeGridCell(
+                                            label = entry.appInfo.appLabel,
+                                            showLabel = homePrefs.showFavoriteLabels,
+                                            badgeCount = if (homePrefs.showNotificationPreviews) {
+                                                notificationPreviews[entry.appInfo.appKey]?.count ?: 0
+                                            } else 0,
+                                            onClick = { launchApp(entry.appInfo, false) },
+                                            onLongClick = {
+                                                modals.modalFolderContextId = null
+                                                modals.modalApp = entry.appInfo
+                                            },
+                                        ) {
+                                            if (homePrefs.showFavoriteIcons) {
+                                                AppIcon(app = entry.appInfo, size = homePrefs.homeIconSizeDp.dp)
+                                            }
+                                        }
+                                        is HomeEntry.Folder -> HomeGridCell(
+                                            label = entry.name,
+                                            showLabel = homePrefs.showFavoriteLabels,
+                                            badgeCount = aggregateFolderNotifications(
+                                                folderApps = entry.apps,
+                                                previews = notificationPreviews,
+                                                showPreviews = homePrefs.showNotificationPreviews,
+                                            ),
+                                            onClick = { modals.openFolderId = entry.id },
+                                            onLongClick = { modals.editingFolderId = entry.id },
+                                        ) {
+                                            if (homePrefs.showFavoriteIcons) {
+                                                FolderPreviewIcon(
+                                                    apps = entry.apps,
+                                                    boxSize = homePrefs.homeIconSizeDp.dp,
+                                                    iconSize = (homePrefs.homeIconSizeDp * 0.36f).dp,
+                                                    cornerRadius = LocalSiobiDesign.current.cardRadiusDp.dp,
+                                                )
+                                            }
+                                        }
+                                        is HomeEntry.Shortcut -> HomeGridCell(
+                                            label = entry.label,
+                                            showLabel = homePrefs.showFavoriteLabels,
+                                            badgeCount = 0,
+                                            onClick = {
+                                                if (!viewModel.launchHomeShortcut(entry)) {
+                                                    context.showToast(
+                                                        entry.disabledMessage
+                                                            ?: resources.getString(R.string.shortcut_unavailable),
+                                                    )
+                                                }
+                                            },
+                                            onLongClick = { modals.modalShortcut = entry },
+                                        ) {
+                                            if (homePrefs.showFavoriteIcons) {
+                                                AppIcon(app = entry.app, size = homePrefs.homeIconSizeDp.dp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            repeat(homePrefs.gridColumns - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 } else {
                     items(
                         items = homeEntries,
@@ -918,6 +1034,7 @@ fun HomeScreen(
                                     0
                                 }
                                 ExpandableAppRow(
+                                    iconSize = homePrefs.homeIconSizeDp.dp,
                                     app = resolved,
                                     badgeCount = notifCount,
                                     notifications = inlineNotifications[resolved.appKey].orEmpty(),
@@ -954,6 +1071,7 @@ fun HomeScreen(
                                     showPreviews = homePrefs.showNotificationPreviews,
                                 )
                                 FolderRow(
+                                    iconBoxSize = homePrefs.homeIconSizeDp.dp,
                                     folder = entry,
                                     notificationCount = folderNotifCount,
                                     showIcon = homePrefs.showFavoriteIcons,
@@ -968,6 +1086,7 @@ fun HomeScreen(
                             is HomeEntry.Shortcut -> {
                                 val unavailableText = stringResource(R.string.shortcut_unavailable)
                                 HomeShortcutRow(
+                                    iconSize = homePrefs.homeIconSizeDp.dp,
                                     entry = entry,
                                     showIcon = homePrefs.showFavoriteIcons,
                                     showLabel = homePrefs.showFavoriteLabels,
@@ -1350,6 +1469,49 @@ fun HomeScreen(
             nowMillis = nowMillis,
             onLaunchApp = launchApp,
         )
+        }
+    }
+}
+
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun HomeGridCell(
+    label: String,
+    showLabel: Boolean,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    val overlay = LocalOverlayText.current
+    val design = LocalSiobiDesign.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .androidx.compose.foundation.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(vertical = 4.dp),
+    ) {
+        Box(contentAlignment = Alignment.TopEnd) {
+            icon()
+            if (design.showBadges && badgeCount > 0) {
+                NotificationCountBadge(
+                    badgeLabel = io.github.bonfiglioalessio.openlauncher.data.notification
+                        .formatNotificationBadge(badgeCount) ?: "",
+                    badgeStyle = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+        if (showLabel) {
+            Text(
+                text = label,
+                color = overlay.text,
+                style = MaterialTheme.typography.labelMedium.copy(shadow = overlay.shadow),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }

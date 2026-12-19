@@ -112,6 +112,8 @@ object AppIconCache {
                     ?.toBitmap(width = sizePx, height = sizePx)
                     ?.asImageBitmap()
             }
+            // Initial tiles are drawn in Compose (AppIcon), no bitmap to cache.
+            is AppIconOverride.Initial -> null
             AppIconOverride.Original -> {
                 val activities = launcherApps.getActivityList(packageName, userHandle)
                 val target = activities.firstOrNull {
