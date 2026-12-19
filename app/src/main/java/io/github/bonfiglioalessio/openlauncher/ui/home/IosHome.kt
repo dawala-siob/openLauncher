@@ -275,7 +275,6 @@ private fun IosHomePage(
 }
 
 @Composable
-@Composable
 private fun displayLabelFor(app: AppInfo, duplicates: Set<String>): String =
     if (app.appLabel.trim().lowercase() in duplicates &&
         (app.isWorkProfile || app.userSerialNumber != 0L)
