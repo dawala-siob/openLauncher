@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.os.Build
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -68,7 +70,15 @@ fun LiquidGlassSurface(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .then(if (reduceEffects) Modifier else Modifier.blur(level.blurDp))
+                .then(
+                    // RenderEffect blur needs API 31+; older devices keep the
+                    // translucent gradient fallback (also lint-vital safe).
+                    if (reduceEffects || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        Modifier
+                    } else {
+                        Modifier.blur(level.blurDp)
+                    },
+                )
                 .background(fill),
         )
         Box(
