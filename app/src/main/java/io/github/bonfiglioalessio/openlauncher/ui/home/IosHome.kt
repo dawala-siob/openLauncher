@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,6 +54,8 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.AppLibraryCategory
 import io.github.bonfiglioalessio.openlauncher.data.model.IconShape
+import io.github.bonfiglioalessio.openlauncher.data.model.duplicateAppLabels
+import io.github.bonfiglioalessio.openlauncher.data.model.scrimAlpha
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -188,8 +192,9 @@ fun IosHome(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     state.dock.forEach { app ->
                         IosIconCell(
@@ -197,13 +202,10 @@ fun IosHome(
                             homePrefs = homePrefs,
                             badgeCount = badgeFor(app, homePrefs, notificationPreviews),
                             showLabel = false,
-                            iconSizeDp = 60,
+                            iconSizeDp = 56,
                             onLaunchApp = onLaunchApp,
                             onAppLongClick = onAppLongClick,
                         )
-                    }
-                    repeat((4 - state.dock.size).coerceAtLeast(0)) {
-                        Spacer(Modifier.size(60.dp))
                     }
                 }
             }
@@ -231,13 +233,20 @@ private fun IosHomePage(
 ) {
     if (apps.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.ios_home_empty),
-                color = LocalOverlayText.current.textDim,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
+            LiquidGlassSurface(
+                shape = RoundedCornerShape(28.dp),
+                level = GlassLevel.REGULAR,
+                reduceEffects = homePrefs.reduceMotion || homePrefs.performanceMode,
                 modifier = Modifier.padding(32.dp),
-            )
+            ) {
+                Text(
+                    text = stringResource(R.string.ios_home_empty),
+                    color = LocalOverlayText.current.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
         }
         return
     }
@@ -249,9 +258,11 @@ private fun IosHomePage(
         userScrollEnabled = false,
         modifier = Modifier.fillMaxSize(),
     ) {
+        val duplicates = duplicateAppLabels(apps)
         items(apps, key = { it.appKey }) { app ->
             IosIconCell(
                 app = app,
+                displayLabel = displayLabelFor(app, duplicates),
                 homePrefs = homePrefs,
                 badgeCount = badgeFor(app, homePrefs, notificationPreviews),
                 showLabel = true,
@@ -264,8 +275,20 @@ private fun IosHomePage(
 }
 
 @Composable
+@Composable
+private fun displayLabelFor(app: AppInfo, duplicates: Set<String>): String =
+    if (app.appLabel.trim().lowercase() in duplicates &&
+        (app.isWorkProfile || app.userSerialNumber != 0L)
+    ) {
+        app.appLabel + " · " + stringResource(R.string.work_section_title)
+    } else {
+        app.appLabel
+    }
+
+@Composable
 private fun IosIconCell(
     app: AppInfo,
+    displayLabel: String = app.appLabel,
     homePrefs: HomePrefs,
     badgeCount: Int,
     showLabel: Boolean,
@@ -313,7 +336,7 @@ private fun IosIconCell(
         }
         if (showLabel) {
             Text(
-                text = app.appLabel,
+                text = displayLabel,
                 color = overlay.text,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = 12.sp,
@@ -322,7 +345,7 @@ private fun IosIconCell(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 5.dp),
+                modifier = Modifier.padding(top = 5.dp, start = 2.dp, end = 2.dp).widthIn(max = 86.dp),
             )
         }
     }
@@ -340,7 +363,22 @@ private fun AppLibraryPage(
     var expanded by remember { mutableStateOf<AppLibraryCategory?>(null) }
     val overlay = LocalOverlayText.current
     val reduceEffects = homePrefs.reduceMotion || homePrefs.performanceMode
-    Column(Modifier.fillMaxSize().padding(top = 20.dp)) {
+    // Readability scrim: busy wallpaper script must not fight panels/labels.
+    val scrimBase = if (overlay.isDarkText) Color.White else Color.Black
+    val scrim = maxOf(scrimAlpha(homePrefs.scrimPercent), 0.38f)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        scrimBase.copy(alpha = scrim * 0.85f),
+                        scrimBase.copy(alpha = scrim),
+                    ),
+                ),
+            )
+            .padding(top = 20.dp),
+    ) {
         Text(
             text = stringResource(R.string.app_library_title),
             color = overlay.text,
@@ -385,9 +423,12 @@ private fun AppLibraryPage(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(library[openCategory].orEmpty(), key = { it.appKey }) { app ->
+                val categoryApps = library[openCategory].orEmpty()
+                val duplicates = duplicateAppLabels(categoryApps)
+                items(categoryApps, key = { it.appKey }) { app ->
                     IosIconCell(
                         app = app,
+                        displayLabel = displayLabelFor(app, duplicates),
                         homePrefs = homePrefs,
                         badgeCount = badgeFor(app, homePrefs, notificationPreviews),
                         showLabel = true,
@@ -413,7 +454,7 @@ private fun AppLibraryPage(
                     reduceEffects = reduceEffects,
                     modifier = Modifier.combinedClickable(onClick = { expanded = category }),
                 ) {
-                    Column(Modifier.padding(16.dp)) {
+                    Column(Modifier.padding(16.dp).height(118.dp)) {
                         Text(
                             text = stringResource(categoryLabelRes(category)),
                             color = overlay.text,
@@ -439,7 +480,8 @@ private fun AppLibraryPage(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    apps.drop(1).take(2).forEach { small ->
+                                    val rowApps = apps.drop(1).take(2)
+                                    rowApps.forEach { small ->
                                         IosIconCell(
                                             app = small,
                                             homePrefs = homePrefs,
@@ -450,6 +492,7 @@ private fun AppLibraryPage(
                                             onAppLongClick = onAppLongClick,
                                         )
                                     }
+                                    repeat(2 - rowApps.size) { Spacer(Modifier.size(27.dp)) }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     apps.drop(3).take(1).forEach { small ->
@@ -468,7 +511,8 @@ private fun AppLibraryPage(
                                             modifier = Modifier
                                                 .size(27.dp)
                                                 .clip(SquircleShape)
-                                                .background(overlay.text.copy(alpha = 0.22f)),
+                                                .background(overlay.text.copy(alpha = 0.22f))
+                                                .combinedClickable(onClick = { expanded = category }),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -491,6 +535,16 @@ private fun AppLibraryPage(
 
 private fun categoryLabelRes(category: AppLibraryCategory): Int = when (category) {
     AppLibraryCategory.COMMUNICATION -> R.string.app_library_communication
+    AppLibraryCategory.SOCIAL -> R.string.app_library_social
+    AppLibraryCategory.FINANCE -> R.string.app_library_finance
+    AppLibraryCategory.SHOPPING -> R.string.app_library_shopping
+    AppLibraryCategory.TRAVEL -> R.string.app_library_travel
+    AppLibraryCategory.PHOTO_VIDEO -> R.string.app_library_photo_video
+    AppLibraryCategory.MUSIC -> R.string.app_library_music
+    AppLibraryCategory.GAMES -> R.string.app_library_games
+    AppLibraryCategory.NEWS -> R.string.app_library_news
+    AppLibraryCategory.HEALTH -> R.string.app_library_health
+    AppLibraryCategory.EDUCATION -> R.string.app_library_education
     AppLibraryCategory.PRODUCTIVITY -> R.string.app_library_productivity
     AppLibraryCategory.ENTERTAINMENT -> R.string.app_library_entertainment
     AppLibraryCategory.UTILITIES -> R.string.app_library_utilities

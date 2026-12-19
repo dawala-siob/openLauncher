@@ -591,6 +591,16 @@
     <string name="ios_home_empty">Belum ada aplikasi di halaman ini. Geser ke Perpustakaan Aplikasi untuk membuka semuanya.</string>
     <string name="app_library_title">Perpustakaan Aplikasi</string>
     <string name="app_library_communication">Komunikasi</string>
+    <string name="app_library_social">Sosial</string>
+    <string name="app_library_finance">Keuangan</string>
+    <string name="app_library_shopping">Belanja</string>
+    <string name="app_library_travel">Perjalanan</string>
+    <string name="app_library_photo_video">Foto &amp; Video</string>
+    <string name="app_library_music">Musik</string>
+    <string name="app_library_games">Game</string>
+    <string name="app_library_news">Berita</string>
+    <string name="app_library_health">Kesehatan</string>
+    <string name="app_library_education">Pendidikan</string>
     <string name="app_library_productivity">Produktivitas</string>
     <string name="app_library_entertainment">Hiburan</string>
     <string name="app_library_utilities">Utilitas</string>

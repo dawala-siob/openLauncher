@@ -47,6 +47,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppLibraryCategory
 import io.github.bonfiglioalessio.openlauncher.data.model.IosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.groupAppLibrary
 import io.github.bonfiglioalessio.openlauncher.data.model.migrateToIosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.repairIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.resolveIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
@@ -363,15 +364,31 @@ class HomeViewModel internal constructor(
         val usable = apps.filterNot { it.isPrivateSpace || it.isProfilePaused }
         val byKey = usable.associateBy { it.appKey }
         val stored = prefs.iosHomeLayout
-        val migrated = if (stored == null && usable.isNotEmpty()) {
-            migrateToIosHomeLayout(
-                favoriteKeys = favs.map { normalizedFavoriteKey(it) },
-                visibleAppKeys = usable.map { it.appKey },
+        // Seed priority for an empty home (rc.9 bug): favorites first, then
+        // everyday essentials, then the rest alphabetically.
+        val favoriteKeys = favs.map { normalizedFavoriteKey(it) }
+        val essentialHints = listOf(
+            "dialer", "phone", "camera", "settings", "chrome", "browser",
+            "maps", "photos", "gallery", "clock", "calendar", "files",
+        )
+        val seedKeys = (favoriteKeys + usable
+            .sortedWith(
+                compareByDescending<AppInfo> { app ->
+                    essentialHints.any { it in app.packageName.lowercase() }
+                }.thenBy { it.appLabel.lowercase() },
             )
-        } else {
-            null
+            .map { it.appKey }).distinct()
+        val migrated = when {
+            usable.isEmpty() -> null
+            stored == null -> migrateToIosHomeLayout(
+                favoriteKeys = favoriteKeys,
+                visibleAppKeys = byKey.keys.toList(),
+                seedKeys = seedKeys,
+            )
+            else -> repairIosHomeLayout(stored, seedKeys, byKey.keys)
+                .takeIf { it != stored }
         }
-        val layout = resolveIosHomeLayout(stored ?: migrated ?: IosHomeLayout(), byKey.keys)
+        val layout = resolveIosHomeLayout(migrated ?: stored ?: IosHomeLayout(), byKey.keys)
         IosHomeState(
             dock = layout.dock.mapNotNull(byKey::get),
             pages = layout.pages.map { page -> page.mapNotNull(byKey::get) },

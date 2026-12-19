@@ -46,20 +46,63 @@ fun parseIosHomeLayout(raw: String?): IosHomeLayout? {
 }
 
 /**
+ * Repairs a stored/migrated layout so Home is never empty after an update
+ * (rc.9 bug: three favorites all landed in the dock and the page stayed
+ * empty). Valid stored choices are kept untouched — including vault keys,
+ * which stay stored and reappear later; only missing pieces are seeded:
+ * the dock is topped up to four and, when no page resolves to a visible
+ * app, a first page is seeded from [seedKeys] (priority order: favorites,
+ * essentials, then alphabetical — see HomeViewModel).
+ */
+fun repairIosHomeLayout(
+    layout: IosHomeLayout,
+    seedKeys: List<String>,
+    visibleKeys: Set<String>,
+): IosHomeLayout {
+    if (visibleKeys.isEmpty()) return layout
+    val stored = (layout.dock + layout.pages.flatten()).toSet()
+    val candidates = seedKeys.distinct().filter { it in visibleKeys && it !in stored }
+    var dock = layout.dock.distinct().take(IOS_DOCK_SIZE)
+    var rest = candidates
+    val visibleDock = dock.count { it in visibleKeys }
+    if (visibleDock < IOS_DOCK_SIZE) {
+        val fill = rest.take(IOS_DOCK_SIZE - visibleDock)
+        dock = dock + fill
+        rest = rest.drop(fill.size)
+    }
+    val dockSet = dock.toSet()
+    var pages = layout.pages.map { page -> page.distinct().filter { it !in dockSet } }
+    val hasVisiblePageApp = pages.any { page -> page.any { it in visibleKeys } }
+    if (!hasVisiblePageApp && rest.isNotEmpty()) {
+        // Seed a real first page; stored (vault) pages follow behind it.
+        pages = listOf(rest.take(IOS_PAGE_SIZE)) + pages.filter { it.isNotEmpty() }
+    }
+    if (pages.isEmpty()) pages = listOf(emptyList())
+    return IosHomeLayout(dock = dock, pages = pages)
+}
+
+/**
  * One-time migration from the old favorites list: the first four favorites
- * become the dock, the rest fill home pages in order. When there are no
- * favorites yet, the first visible apps seed dock + first page so a fresh
- * install still opens on a real home screen. Nothing is duplicated.
+ * become the dock, the rest fill home pages in order. When favorites are
+ * too few to fill dock + a page (the rc.9 empty-home bug), visible apps
+ * seed the remainder so Home never opens empty. Nothing is duplicated.
  */
 fun migrateToIosHomeLayout(
     favoriteKeys: List<String>,
     visibleAppKeys: List<String>,
+    seedKeys: List<String> = visibleAppKeys,
 ): IosHomeLayout {
-    val source = favoriteKeys.distinct().ifEmpty { visibleAppKeys.distinct() }
+    val favorites = favoriteKeys.distinct()
+    val source = favorites.ifEmpty { seedKeys.distinct().filter { it in visibleAppKeys } }
     val dock = source.take(IOS_DOCK_SIZE)
     val rest = source.drop(IOS_DOCK_SIZE)
     val pages = rest.chunked(IOS_PAGE_SIZE).ifEmpty { listOf(emptyList()) }
-    return IosHomeLayout(dock = dock, pages = pages)
+    val seed = (favorites + seedKeys).distinct()
+    return repairIosHomeLayout(
+        IosHomeLayout(dock = dock, pages = pages),
+        seedKeys = seed,
+        visibleKeys = visibleAppKeys.toSet(),
+    )
 }
 
 /**
@@ -81,6 +124,16 @@ fun resolveIosHomeLayout(
 /** App Library categories, in display order. */
 enum class AppLibraryCategory(val id: String) {
     COMMUNICATION("communication"),
+    SOCIAL("social"),
+    FINANCE("finance"),
+    SHOPPING("shopping"),
+    TRAVEL("travel"),
+    PHOTO_VIDEO("photo_video"),
+    MUSIC("music"),
+    GAMES("games"),
+    NEWS("news"),
+    HEALTH("health"),
+    EDUCATION("education"),
     PRODUCTIVITY("productivity"),
     ENTERTAINMENT("entertainment"),
     UTILITIES("utilities"),
@@ -98,47 +151,131 @@ private const val CATEGORY_MAPS = 6
 private const val CATEGORY_PRODUCTIVITY = 7
 private const val CATEGORY_ACCESSIBILITY = 8
 
+// Brand/package hints, checked most-specific first. Finance/shopping/travel
+// used to fall into Productivity (rc.9: "Produktivitas +42"); they now have
+// their own panels, and Productivity only holds real productivity apps.
+private val FINANCE_HINTS = listOf(
+    "bank", "brimo", "bca", "mandiri", "livin", "bni", "bri", "danamon",
+    "jenius", "jago", "seabank", "blu", "dana", "ovo", "gopay", "linkaja",
+    "shopeepay", "wallet", "pay", "kasir", "pos", "kredivo", "akulaku",
+    "invest", "bibit", "ajaib", "stockbit", "crypto", "binance", "bitcoin",
+    "finance", "keuangan", "asuransi", "bpjs",
+)
+private val SHOPPING_HINTS = listOf(
+    "tokopedia", "shopee", "lazada", "blibli", "bukalapak", "alfagift",
+    "indomaret", "alfamart", "klik", "amazon", "ebay", "shop", "store",
+    "marketplace", "belanja", "toko",
+)
+private val TRAVEL_HINTS = listOf(
+    "maps", "traveloka", "tiket", "booking", "airbnb", "grab", "gojek",
+    "ojek", "uber", "flight", "hotel", "kereta", "kai", "travel", "trip",
+    "waze", "navigation", "navigasi",
+)
+private val SOCIAL_HINTS = listOf(
+    "instagram", "facebook", "threads", "twitter", "tiktok", "snapchat",
+    "pinterest", "reddit", "linkedin",
+)
 private val COMMUNICATION_HINTS = listOf(
     "whatsapp", "telegram", "messenger", "signal", "chat", "mail", "gmail",
     "outlook", "message", "sms", "phone", "dialer", "contacts", "zoom",
-    "meet", "teams", "discord", "instagram", "facebook", "twitter", "threads",
+    "meet", "teams", "discord", "telepon", "kontak",
+)
+private val PHOTO_VIDEO_HINTS = listOf(
+    "camera", "kamera", "photos", "foto", "gallery", "galeri", "capcut",
+    "canva", "picsart", "lightroom", "videoeditor", "editor",
+)
+private val MUSIC_HINTS = listOf(
+    "spotify", "music", "musik", "joox", "soundcloud", "podcast", "radio",
+    "deezer", "tidal",
+)
+private val GAMES_HINTS = listOf(
+    "game", "mlbb", "mobilelegends", "pubg", "freefire", "genshin",
+    "roblox", "minecraft", "steam", "epicgames",
+)
+private val NEWS_HINTS = listOf(
+    "news", "berita", "kompas", "detik", "cnn", "tribun", "liputan",
+)
+private val HEALTH_HINTS = listOf(
+    "health", "sehat", "fitness", "halodoc", "alodokter", "peduli",
+    "workout", "strava", "gym",
+)
+private val EDUCATION_HINTS = listOf(
+    "learn", "belajar", "duolingo", "school", "sekolah", "kampus",
+    "classroom", "ruangguru", "zenius", "course", "kursus",
 )
 private val PRODUCTIVITY_HINTS = listOf(
-    "docs", "sheets", "slides", "drive", "office", "word", "excel", "notes",
-    "keep", "calendar", "todo", "task", "notion", "bank", "wallet", "pay",
-    "pos", "kasir", "shop", "store", "market", "finance", "authenticator",
+    "docs", "sheets", "slides", "drive", "office", "word", "excel",
+    "notes", "catatan", "keep", "calendar", "kalender", "todo", "task",
+    "notion", "obsidian", "evernote", "trello", "slack", "authenticator",
 )
 private val ENTERTAINMENT_HINTS = listOf(
-    "youtube", "music", "spotify", "video", "tv", "game", "play", "netflix",
-    "tiktok", "photo", "gallery", "camera", "radio", "podcast", "stream",
+    "youtube", "video", "tv", "netflix", "disney", "vidio", "viu",
+    "stream", "film", "movie", "bilibili", "twitch",
 )
 private val UTILITIES_HINTS = listOf(
-    "settings", "files", "file", "clock", "calculator", "weather", "maps",
-    "browser", "chrome", "firefox", "vpn", "terminal", "monitor", "tools",
-    "cleaner", "battery", "flashlight", "compass",
+    "settings", "pengaturan", "files", "file", "clock", "jam",
+    "calculator", "kalkulator", "weather", "cuaca", "browser", "chrome",
+    "firefox", "edge", "vpn", "terminal", "monitor", "tools", "cleaner",
+    "battery", "flashlight", "compass", "launcher", "termux", "sim",
+)
+
+private val CATEGORY_HINTS: List<Pair<AppLibraryCategory, List<String>>> = listOf(
+    AppLibraryCategory.FINANCE to FINANCE_HINTS,
+    AppLibraryCategory.SHOPPING to SHOPPING_HINTS,
+    AppLibraryCategory.TRAVEL to TRAVEL_HINTS,
+    AppLibraryCategory.SOCIAL to SOCIAL_HINTS,
+    AppLibraryCategory.COMMUNICATION to COMMUNICATION_HINTS,
+    AppLibraryCategory.PHOTO_VIDEO to PHOTO_VIDEO_HINTS,
+    AppLibraryCategory.MUSIC to MUSIC_HINTS,
+    AppLibraryCategory.GAMES to GAMES_HINTS,
+    AppLibraryCategory.NEWS to NEWS_HINTS,
+    AppLibraryCategory.HEALTH to HEALTH_HINTS,
+    AppLibraryCategory.EDUCATION to EDUCATION_HINTS,
+    AppLibraryCategory.PRODUCTIVITY to PRODUCTIVITY_HINTS,
+    AppLibraryCategory.ENTERTAINMENT to ENTERTAINMENT_HINTS,
+    AppLibraryCategory.UTILITIES to UTILITIES_HINTS,
 )
 
 /** Category from the Android app category first, then package/label hints. */
 fun appLibraryCategory(app: AppInfo): AppLibraryCategory {
     when (app.category) {
-        CATEGORY_SOCIAL -> return AppLibraryCategory.COMMUNICATION
+        CATEGORY_SOCIAL -> return AppLibraryCategory.SOCIAL
         CATEGORY_PRODUCTIVITY -> return AppLibraryCategory.PRODUCTIVITY
-        CATEGORY_GAME, CATEGORY_AUDIO, CATEGORY_VIDEO, CATEGORY_IMAGE, CATEGORY_NEWS ->
-            return AppLibraryCategory.ENTERTAINMENT
-        CATEGORY_MAPS, CATEGORY_ACCESSIBILITY -> return AppLibraryCategory.UTILITIES
+        CATEGORY_GAME -> return AppLibraryCategory.GAMES
+        CATEGORY_AUDIO -> return AppLibraryCategory.MUSIC
+        CATEGORY_VIDEO, CATEGORY_IMAGE -> return AppLibraryCategory.PHOTO_VIDEO
+        CATEGORY_NEWS -> return AppLibraryCategory.NEWS
+        CATEGORY_MAPS -> return AppLibraryCategory.TRAVEL
+        CATEGORY_ACCESSIBILITY -> return AppLibraryCategory.UTILITIES
     }
     val haystack = (app.packageName + " " + app.systemLabel).lowercase()
-    return when {
-        COMMUNICATION_HINTS.any { it in haystack } -> AppLibraryCategory.COMMUNICATION
-        PRODUCTIVITY_HINTS.any { it in haystack } -> AppLibraryCategory.PRODUCTIVITY
-        ENTERTAINMENT_HINTS.any { it in haystack } -> AppLibraryCategory.ENTERTAINMENT
-        UTILITIES_HINTS.any { it in haystack } -> AppLibraryCategory.UTILITIES
-        else -> AppLibraryCategory.OTHER
+    for ((category, hints) in CATEGORY_HINTS) {
+        if (hints.any { it in haystack }) return category
     }
+    return AppLibraryCategory.OTHER
 }
 
-/** Groups visible apps into App Library categories, alphabetical inside each. */
+/**
+ * Groups visible apps into App Library categories, alphabetical inside each.
+ * The same app (package + profile) never appears twice; a clone or work
+ * profile copy is a different key and stays, with a distinguishing label
+ * in the UI (see duplicateAppLabels).
+ */
 fun groupAppLibrary(apps: List<AppInfo>): Map<AppLibraryCategory, List<AppInfo>> =
-    apps.groupBy(::appLibraryCategory)
-        .mapValues { (_, list) -> list.sorted() }
+    apps.distinctBy { it.appKey }
+        .groupBy(::appLibraryCategory)
+        .mapValues { (_, list) ->
+            list.sortedWith(
+                compareBy<AppInfo> { it.appLabel.lowercase() }
+                    .thenBy { it.packageName }
+                    .thenBy { it.userSerialNumber },
+            )
+        }
         .toSortedMap(compareBy { it.ordinal })
+
+/** Normalized labels shared by more than one app on a surface (clones/profiles). */
+fun duplicateAppLabels(apps: List<AppInfo>): Set<String> =
+    apps.groupingBy { it.appLabel.trim().lowercase() }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys

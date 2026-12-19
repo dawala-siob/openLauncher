@@ -592,6 +592,16 @@
     <string name="ios_home_empty">No apps on this page yet. Swipe to the App Library to open everything.</string>
     <string name="app_library_title">App Library</string>
     <string name="app_library_communication">Communication</string>
+    <string name="app_library_social">Social</string>
+    <string name="app_library_finance">Finance</string>
+    <string name="app_library_shopping">Shopping</string>
+    <string name="app_library_travel">Travel</string>
+    <string name="app_library_photo_video">Photo &amp; Video</string>
+    <string name="app_library_music">Music</string>
+    <string name="app_library_games">Games</string>
+    <string name="app_library_news">News</string>
+    <string name="app_library_health">Health</string>
+    <string name="app_library_education">Education</string>
     <string name="app_library_productivity">Productivity</string>
     <string name="app_library_entertainment">Entertainment</string>
     <string name="app_library_utilities">Utilities</string>
