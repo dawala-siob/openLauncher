@@ -330,8 +330,6 @@ internal fun BoxScope.HomeModalsHost(
                         initialApps = rawFolderApps,
                         allApps = allApps,
                         vaultKeys = hiddenAppKeys,
-                    widgetSizes = homePrefs.widgetSizes,
-                    onWidgetSizeChange = { id, size -> viewModel.setWidgetSize(id, size) },
                         onSave = { name, apps ->
                             viewModel.updateFolder(
                                 folderId = activeEditingFolder.id,
@@ -451,8 +449,6 @@ internal fun BoxScope.HomeModalsHost(
                     currentChips = homePrefs.quickChips,
                     allApps = allApps,
                     vaultKeys = hiddenAppKeys,
-                    widgetSizes = homePrefs.widgetSizes,
-                    onWidgetSizeChange = { id, size -> viewModel.setWidgetSize(id, size) },
                     onSave = { updated ->
                         viewModel.saveQuickChips(updated)
                         modals.showEditQuickChips = false
