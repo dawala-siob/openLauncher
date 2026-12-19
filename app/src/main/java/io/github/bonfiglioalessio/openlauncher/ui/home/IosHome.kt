@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -43,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +58,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.AppLibraryCategory
 import io.github.bonfiglioalessio.openlauncher.data.model.IconShape
 import io.github.bonfiglioalessio.openlauncher.data.model.duplicateAppLabels
+import io.github.bonfiglioalessio.openlauncher.data.model.duplicateLabelDifferentiator
 import io.github.bonfiglioalessio.openlauncher.data.model.scrimAlpha
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
@@ -95,15 +99,25 @@ fun IosHome(
     }
     // Squircle icons are part of the Liquid Glass identity on this surface.
     val design = LocalSiobiDesign.current
+    // Reserve a minimum top inset even when the status bar is hidden
+    // (rc.10: first row / library title sat on the status bar area).
+    val density = LocalDensity.current
+    val statusTop = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+    val topInset = maxOf(statusTop, 20.dp)
+    val homeDuplicates = remember(state) {
+        duplicateAppLabels(state.dock + state.pages.flatten())
+    }
+    val libraryDuplicates = remember(state) {
+        duplicateAppLabels(state.library.values.flatten())
+    }
     CompositionLocalProvider(
         LocalSiobiDesign provides design.copy(iconShape = IconShape.SQUIRCLE),
     ) {
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = topInset),
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -113,6 +127,7 @@ fun IosHome(
                 if (page < state.pages.size) {
                     IosHomePage(
                         apps = state.pages[page],
+                        duplicates = homeDuplicates,
                         homePrefs = homePrefs,
                         notificationPreviews = notificationPreviews,
                         onLaunchApp = onLaunchApp,
@@ -137,6 +152,7 @@ fun IosHome(
                     ) {
                         AppLibraryPage(
                             library = state.library,
+                            duplicates = libraryDuplicates,
                             homePrefs = homePrefs,
                             notificationPreviews = notificationPreviews,
                             onLaunchApp = onLaunchApp,
@@ -149,7 +165,7 @@ fun IosHome(
 
             // Page dots + search pill
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -192,7 +208,7 @@ fun IosHome(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -226,6 +242,7 @@ private fun badgeFor(
 @Composable
 private fun IosHomePage(
     apps: List<AppInfo>,
+    duplicates: Set<String>,
     homePrefs: HomePrefs,
     notificationPreviews: Map<String, AppNotificationPreview>,
     onLaunchApp: (AppInfo) -> Unit,
@@ -250,44 +267,64 @@ private fun IosHomePage(
         }
         return
     }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        contentPadding = PaddingValues(top = 28.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        userScrollEnabled = false,
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        val duplicates = duplicateAppLabels(apps)
-        items(apps, key = { it.appKey }) { app ->
-            IosIconCell(
-                app = app,
-                displayLabel = displayLabelFor(app, duplicates),
-                homePrefs = homePrefs,
-                badgeCount = badgeFor(app, homePrefs, notificationPreviews),
-                showLabel = true,
-                iconSizeDp = 60,
-                onLaunchApp = onLaunchApp,
-                onAppLongClick = onAppLongClick,
-            )
+    // iOS proportions: 4x6 cells share the whole area between the status
+    // bar and the page dots evenly (flexible spacing), icon 60-64dp derived
+    // from the actual width. rc.10 top-packed a fixed-spacing lazy grid and
+    // left the bottom third of the screen empty on tall displays.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val iconDp = (maxWidth / 4 * 0.68f).value.toInt().coerceIn(58, 62)
+        val rows = apps.chunked(4)
+        val rowCount = rows.size.coerceIn(1, 6)
+        val pitch = minOf(maxHeight / rowCount, 140.dp)
+        val topGap = (maxHeight - pitch * rowCount) * 0.18f
+        Column(Modifier.fillMaxSize().padding(top = topGap)) {
+            repeat(rowCount) { rowIndex ->
+                Row(
+                    modifier = Modifier.height(pitch).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val rowApps = rows.getOrNull(rowIndex).orEmpty()
+                    repeat(4) { colIndex ->
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            rowApps.getOrNull(colIndex)?.let { app ->
+                                IosIconCell(
+                                    app = app,
+                                    subLabel = duplicateSubLabelFor(app, duplicates),
+                                    homePrefs = homePrefs,
+                                    badgeCount = badgeFor(app, homePrefs, notificationPreviews),
+                                    showLabel = true,
+                                    iconSizeDp = iconDp,
+                                    onLaunchApp = onLaunchApp,
+                                    onAppLongClick = onAppLongClick,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun displayLabelFor(app: AppInfo, duplicates: Set<String>): String =
-    if (app.appLabel.trim().lowercase() in duplicates &&
-        (app.isWorkProfile || app.userSerialNumber != 0L)
-    ) {
-        app.appLabel + " · " + stringResource(R.string.work_section_title)
-    } else {
-        app.appLabel
+private fun duplicateSubLabelFor(app: AppInfo, duplicates: Set<String>): String? {
+    if (app.appLabel.trim().lowercase() !in duplicates) return null
+    if (app.isWorkProfile || app.userSerialNumber != 0L) {
+        return stringResource(R.string.work_section_title)
     }
+    val differentiator = duplicateLabelDifferentiator(app)
+    return differentiator.takeIf {
+        it.isNotEmpty() && !it.equals(app.appLabel.trim(), ignoreCase = true)
+    }
+}
 
 @Composable
 private fun IosIconCell(
     app: AppInfo,
-    displayLabel: String = app.appLabel,
+    subLabel: String? = null,
     homePrefs: HomePrefs,
     badgeCount: Int,
     showLabel: Boolean,
@@ -335,7 +372,7 @@ private fun IosIconCell(
         }
         if (showLabel) {
             Text(
-                text = displayLabel,
+                text = app.appLabel,
                 color = overlay.text,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = 12.sp,
@@ -344,8 +381,24 @@ private fun IosIconCell(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 5.dp, start = 2.dp, end = 2.dp).widthIn(max = 86.dp),
+                modifier = Modifier.padding(top = 5.dp, start = 2.dp, end = 2.dp).widthIn(max = 92.dp),
             )
+            if (subLabel != null) {
+                // Duplicate labels (two Authenticator apps) get a small
+                // differentiator line instead of a truncated long label.
+                Text(
+                    text = subLabel,
+                    color = overlay.textDim,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.sp,
+                        shadow = overlay.shadow,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 92.dp),
+                )
+            }
         }
     }
 }
@@ -353,6 +406,7 @@ private fun IosIconCell(
 @Composable
 private fun AppLibraryPage(
     library: Map<AppLibraryCategory, List<AppInfo>>,
+    duplicates: Set<String>,
     homePrefs: HomePrefs,
     notificationPreviews: Map<String, AppNotificationPreview>,
     onLaunchApp: (AppInfo) -> Unit,
@@ -364,7 +418,7 @@ private fun AppLibraryPage(
     val reduceEffects = homePrefs.reduceMotion || homePrefs.performanceMode
     // Readability scrim: busy wallpaper script must not fight panels/labels.
     val scrimBase = if (overlay.isDarkText) Color.White else Color.Black
-    val scrim = maxOf(scrimAlpha(homePrefs.scrimPercent), 0.38f)
+    val scrim = maxOf(scrimAlpha(homePrefs.scrimPercent), 0.30f)
     Column(
         Modifier
             .fillMaxSize()
@@ -376,7 +430,7 @@ private fun AppLibraryPage(
                     ),
                 ),
             )
-            .padding(top = 20.dp),
+            .padding(top = 10.dp),
     ) {
         Text(
             text = stringResource(R.string.app_library_title),
@@ -417,21 +471,20 @@ private fun AppLibraryPage(
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 val categoryApps = library[openCategory].orEmpty()
-                val duplicates = duplicateAppLabels(categoryApps)
                 items(categoryApps, key = { it.appKey }) { app ->
                     IosIconCell(
                         app = app,
-                        displayLabel = displayLabelFor(app, duplicates),
+                        subLabel = duplicateSubLabelFor(app, duplicates),
                         homePrefs = homePrefs,
                         badgeCount = badgeFor(app, homePrefs, notificationPreviews),
                         showLabel = true,
-                        iconSizeDp = 56,
+                        iconSizeDp = 58,
                         onLaunchApp = onLaunchApp,
                         onAppLongClick = onAppLongClick,
                     )
@@ -447,13 +500,14 @@ private fun AppLibraryPage(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(library.entries.toList(), key = { it.key.id }) { (category, apps) ->
+              Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
                 LiquidGlassSurface(
                     shape = RoundedCornerShape(28.dp),
                     level = GlassLevel.REGULAR,
                     reduceEffects = reduceEffects,
-                    modifier = Modifier.combinedClickable(onClick = { expanded = category }),
+                    modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { expanded = category }),
                 ) {
-                    Column(Modifier.padding(16.dp).height(118.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(
                             text = stringResource(categoryLabelRes(category)),
                             color = overlay.text,
@@ -464,7 +518,7 @@ private fun AppLibraryPage(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             apps.firstOrNull()?.let { big ->
                                 IosIconCell(
@@ -472,13 +526,13 @@ private fun AppLibraryPage(
                                     homePrefs = homePrefs,
                                     badgeCount = badgeFor(big, homePrefs, notificationPreviews),
                                     showLabel = false,
-                                    iconSizeDp = 58,
+                                    iconSizeDp = if (apps.size <= 2) 46 else 54,
                                     onLaunchApp = onLaunchApp,
                                     onAppLongClick = onAppLongClick,
                                 )
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val rowApps = apps.drop(1).take(2)
                                     rowApps.forEach { small ->
                                         IosIconCell(
@@ -486,21 +540,21 @@ private fun AppLibraryPage(
                                             homePrefs = homePrefs,
                                             badgeCount = badgeFor(small, homePrefs, notificationPreviews),
                                             showLabel = false,
-                                            iconSizeDp = 27,
+                                            iconSizeDp = 25,
                                             onLaunchApp = onLaunchApp,
                                             onAppLongClick = onAppLongClick,
                                         )
                                     }
-                                    repeat(2 - rowApps.size) { Spacer(Modifier.size(27.dp)) }
+                                    repeat(2 - rowApps.size) { Spacer(Modifier.size(25.dp)) }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     apps.drop(3).take(1).forEach { small ->
                                         IosIconCell(
                                             app = small,
                                             homePrefs = homePrefs,
                                             badgeCount = badgeFor(small, homePrefs, notificationPreviews),
                                             showLabel = false,
-                                            iconSizeDp = 27,
+                                            iconSizeDp = 25,
                                             onLaunchApp = onLaunchApp,
                                             onAppLongClick = onAppLongClick,
                                         )
@@ -508,7 +562,7 @@ private fun AppLibraryPage(
                                     if (apps.size > 4) {
                                         Box(
                                             modifier = Modifier
-                                                .size(27.dp)
+                                                .size(25.dp)
                                                 .clip(SquircleShape)
                                                 .background(overlay.text.copy(alpha = 0.22f))
                                                 .combinedClickable(onClick = { expanded = category }),
@@ -527,6 +581,7 @@ private fun AppLibraryPage(
                         }
                     }
                 }
+              }
             }
         }
     }

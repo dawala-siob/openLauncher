@@ -587,6 +587,8 @@
     <string name="design_performance_mode_desc">Efek kaca lebih ringan agar geseran mulus dan baterai hemat</string>
     <string name="design_dark_icons">Ikon gelap</string>
     <string name="design_dark_icons_desc">Perdalam warna ikon aplikasi di Home Liquid Glass</string>
+    <string name="design_reset_home_layout">Reset layout home</string>
+    <string name="design_reset_home_layout_desc">Dock dan halaman pertama diisi ulang aplikasi esensial; sisanya tetap di Perpustakaan Aplikasi</string>
     <string name="ios_search_pill">Cari</string>
     <string name="ios_home_empty">Belum ada aplikasi di halaman ini. Geser ke Perpustakaan Aplikasi untuk membuka semuanya.</string>
     <string name="app_library_title">Perpustakaan Aplikasi</string>

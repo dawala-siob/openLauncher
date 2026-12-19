@@ -12,6 +12,13 @@ import androidx.compose.runtime.Immutable
 data class IosHomeLayout(
     val dock: List<String> = emptyList(),
     val pages: List<List<String>> = emptyList(),
+    /**
+     * True when this layout came from automatic seeding (migration, repair,
+     * or Reset), not from the user arranging apps. Auto-seeded layouts may
+     * be re-seeded when the curation improves; any future edit-mode change
+     * must clear this flag so user arrangements are never overwritten.
+     */
+    val autoSeeded: Boolean = false,
 )
 
 const val IOS_GRID_COLUMNS = 4
@@ -20,6 +27,8 @@ const val IOS_PAGE_SIZE = IOS_GRID_COLUMNS * IOS_GRID_ROWS
 const val IOS_DOCK_SIZE = 4
 
 fun serializeIosHomeLayout(layout: IosHomeLayout): String = buildString {
+    // Older builds ignore this line (no '|' key), so it is downgrade-safe.
+    if (layout.autoSeeded) append("seed:auto\n")
     append("dock:").append(layout.dock.take(IOS_DOCK_SIZE).joinToString(","))
     layout.pages.forEach { page ->
         append('\n').append("page:").append(page.take(IOS_PAGE_SIZE).joinToString(","))
@@ -29,10 +38,15 @@ fun serializeIosHomeLayout(layout: IosHomeLayout): String = buildString {
 fun parseIosHomeLayout(raw: String?): IosHomeLayout? {
     if (raw.isNullOrBlank()) return null
     var dock: List<String> = emptyList()
+    var autoSeeded = false
     val pages = ArrayList<List<String>>()
     val seen = HashSet<String>()
     for (line in raw.lineSequence()) {
         val trimmed = line.trim()
+        if (trimmed == "seed:auto") {
+            autoSeeded = true
+            continue
+        }
         val keys = trimmed.substringAfter(':', "").split(',')
             .map { it.trim() }
             .filter { it.contains('|') && seen.add(it) }
@@ -42,7 +56,7 @@ fun parseIosHomeLayout(raw: String?): IosHomeLayout? {
         }
     }
     if (dock.isEmpty() && pages.isEmpty()) return null
-    return IosHomeLayout(dock = dock, pages = pages)
+    return IosHomeLayout(dock = dock, pages = pages, autoSeeded = autoSeeded)
 }
 
 /**
@@ -73,12 +87,18 @@ fun repairIosHomeLayout(
     val dockSet = dock.toSet()
     var pages = layout.pages.map { page -> page.distinct().filter { it !in dockSet } }
     val hasVisiblePageApp = pages.any { page -> page.any { it in visibleKeys } }
+    var seededPage = false
     if (!hasVisiblePageApp && rest.isNotEmpty()) {
         // Seed a real first page; stored (vault) pages follow behind it.
         pages = listOf(rest.take(IOS_PAGE_SIZE)) + pages.filter { it.isNotEmpty() }
+        seededPage = true
     }
     if (pages.isEmpty()) pages = listOf(emptyList())
-    return IosHomeLayout(dock = dock, pages = pages)
+    return IosHomeLayout(
+        dock = dock,
+        pages = pages,
+        autoSeeded = layout.autoSeeded || seededPage,
+    )
 }
 
 /**
@@ -99,7 +119,7 @@ fun migrateToIosHomeLayout(
     val pages = rest.chunked(IOS_PAGE_SIZE).ifEmpty { listOf(emptyList()) }
     val seed = (favorites + seedKeys).distinct()
     return repairIosHomeLayout(
-        IosHomeLayout(dock = dock, pages = pages),
+        IosHomeLayout(dock = dock, pages = pages, autoSeeded = true),
         seedKeys = seed,
         visibleKeys = visibleAppKeys.toSet(),
     )
@@ -118,24 +138,145 @@ fun resolveIosHomeLayout(
     val pages = layout.pages
         .map { page -> page.filter { it in visibleKeys && it !in dockSet } }
         .filter { it.isNotEmpty() }
-    return IosHomeLayout(dock = dock, pages = pages.ifEmpty { listOf(emptyList()) })
+    return IosHomeLayout(
+        dock = dock,
+        pages = pages.ifEmpty { listOf(emptyList()) },
+        autoSeeded = layout.autoSeeded,
+    )
+}
+
+/**
+ * Curated essential slots for automatic seeding, in home order (dock first:
+ * phone, chat, browser, camera — then everyday essentials). Each slot lists
+ * package/label fragments most-specific first; the first matching unused app
+ * wins the slot. Nothing alphabetical ever fills the first page (rc.10 bug:
+ * essentials mixed with an A–C alphabetical run). Apps outside these slots
+ * stay in the App Library until the user places them.
+ */
+private val ESSENTIAL_SLOTS: List<List<String>> = listOf(
+    listOf("dialer", "telepon", "phone"), // Telepon
+    listOf("com.whatsapp", "whatsapp"), // WhatsApp
+    listOf("chrome", "browser", "emmx", "firefox", "opera", "brave"), // Browser
+    listOf("camera", "kamera"), // Kamera
+    listOf("messaging", "messages", "pesan"), // Pesan
+    listOf("photos", "gallery", "galeri", "foto"), // Foto
+    listOf("maps", "peta"), // Maps
+    listOf("deskclock", "clock", "jam"), // Jam
+    listOf("calendar", "kalender"), // Kalender
+    listOf("com.android.settings", "setelan", "pengaturan", "settings"), // Setelan
+    listOf("documentsui", "filemanager", "files", "berkas"), // Files
+    listOf("gmail", "mail", "email", "outlook"), // Email
+    listOf("contacts", "kontak"), // Kontak
+    listOf("youtube"), // YouTube
+    listOf("vending", "play store"), // Play Store
+    listOf("calculator", "kalkulator"), // Kalkulator
+    listOf("weather", "cuaca"), // Cuaca
+    listOf("keep", "notes", "catatan"), // Catatan
+    listOf("drive"), // Drive
+    // Second tier: everyday popular apps so the first page is full like iOS,
+    // still curated by slot — never an alphabetical run.
+    listOf("telegram", "signal"), // Chat kedua
+    listOf("instagram"), // Instagram
+    listOf("tiktok", "musically"), // TikTok
+    listOf("spotify", "music", "musik"), // Musik
+    listOf("tokopedia", "shopee", "lazada", "blibli"), // Belanja
+    listOf("dana", "ovo", "gopay", "linkaja", "brimo", "bca"), // Dompet/bank
+    listOf("gojek", "grab"), // Transportasi
+    listOf("chatgpt", "gemini", "claude"), // AI
+    listOf("capcut"), // Editor video
+    listOf("canva"), // Desain
+    listOf("obsidian", "notion"), // Catatan kedua
+    listOf("facebook"), // Facebook
+)
+
+private fun AppInfo.matchesEssentialFragment(fragment: String): Boolean {
+    val pkg = packageName.lowercase()
+    val label = systemLabel.lowercase()
+    return fragment in pkg || fragment == label || label.startsWith("$fragment ")
+}
+
+/** Essential apps in curated slot order; at most one app per slot. */
+fun curatedEssentialApps(apps: List<AppInfo>): List<AppInfo> {
+    val used = HashSet<String>()
+    val result = ArrayList<AppInfo>()
+    for (slot in ESSENTIAL_SLOTS) {
+        val match = slot.firstNotNullOfOrNull { fragment ->
+            apps.firstOrNull { it.appKey !in used && it.matchesEssentialFragment(fragment) }
+        }
+        if (match != null) {
+            used.add(match.appKey)
+            result.add(match)
+        }
+    }
+    return result
+}
+
+/**
+ * Fresh curated layout (Reset / first seed): dock = phone/chat/browser/
+ * camera slots, first page = the remaining essentials. [keepDock] preserves
+ * an existing dock (rc.10 pattern repair) and excludes it from the page.
+ */
+fun curatedIosHomeLayout(
+    apps: List<AppInfo>,
+    keepDock: List<String> = emptyList(),
+): IosHomeLayout {
+    val essentials = curatedEssentialApps(apps).map { it.appKey }
+    val dock = keepDock.distinct().take(IOS_DOCK_SIZE)
+        .ifEmpty { essentials.take(IOS_DOCK_SIZE) }
+    val page = essentials.filter { it !in dock }
+    return IosHomeLayout(
+        dock = dock,
+        pages = listOf(page.take(IOS_PAGE_SIZE)),
+        autoSeeded = true,
+    )
+}
+
+private fun AppInfo.isEssentialSlotApp(): Boolean =
+    ESSENTIAL_SLOTS.any { slot -> slot.any { matchesEssentialFragment(it) } }
+
+/**
+ * Conservative detector for the rc.10 auto-seed pattern on layouts stored
+ * before the autoSeeded flag existed: a full first page whose head is mostly
+ * essentials and whose tail is a long alphabetical run of non-essentials
+ * (seed sort was essentials-first, then A–Z). A hand-arranged page matching
+ * all of these at once is implausible; anything weaker is left untouched and
+ * the user can use Settings → Reset layout home instead.
+ */
+fun looksLikeRc10AutoSeed(
+    layout: IosHomeLayout,
+    appsByKey: Map<String, AppInfo>,
+): Boolean {
+    if (layout.autoSeeded) return false
+    val page = layout.pages.firstOrNull().orEmpty()
+    if (page.size < 20) return false
+    // Tolerate a few stored keys that no longer resolve (uninstalled,
+    // paused profile): Bos's rc.10 page resolved to 23 of 24 apps.
+    val apps = page.mapNotNull(appsByKey::get)
+    if (apps.size < 20) return false
+    val head = apps.take(12)
+    val tail = apps.takeLast(12)
+    val headEssentials = head.count { it.isEssentialSlotApp() }
+    val tailLabels = tail.map { it.appLabel.lowercase() }
+    val tailAlphabetical = tailLabels == tailLabels.sorted()
+    val tailNonEssentials = tail.count { !it.isEssentialSlotApp() }
+    return headEssentials >= 8 && tailAlphabetical && tailNonEssentials >= 8
 }
 
 /** App Library categories, in display order. */
 enum class AppLibraryCategory(val id: String) {
-    COMMUNICATION("communication"),
     SOCIAL("social"),
+    COMMUNICATION("communication"),
+    PRODUCTIVITY("productivity"),
     FINANCE("finance"),
     SHOPPING("shopping"),
-    TRAVEL("travel"),
+    ENTERTAINMENT("entertainment"),
+    GAMES("games"),
     PHOTO_VIDEO("photo_video"),
     MUSIC("music"),
-    GAMES("games"),
+    TRAVEL("travel"),
     NEWS("news"),
     HEALTH("health"),
     EDUCATION("education"),
-    PRODUCTIVITY("productivity"),
-    ENTERTAINMENT("entertainment"),
     UTILITIES("utilities"),
     OTHER("other"),
 }
@@ -159,7 +300,7 @@ private val FINANCE_HINTS = listOf(
     "jenius", "jago", "seabank", "blu", "dana", "ovo", "gopay", "linkaja",
     "shopeepay", "wallet", "pay", "kasir", "pos", "kredivo", "akulaku",
     "invest", "bibit", "ajaib", "stockbit", "crypto", "binance", "bitcoin",
-    "finance", "keuangan", "asuransi", "bpjs",
+    "finance", "keuangan", "asuransi", "bpjs", "alipay", "支付宝", "pegadaian",
 )
 private val SHOPPING_HINTS = listOf(
     "tokopedia", "shopee", "lazada", "blibli", "bukalapak", "alfagift",
@@ -173,7 +314,7 @@ private val TRAVEL_HINTS = listOf(
 )
 private val SOCIAL_HINTS = listOf(
     "instagram", "facebook", "threads", "twitter", "tiktok", "snapchat",
-    "pinterest", "reddit", "linkedin",
+    "pinterest", "reddit", "linkedin", "mastodon", "bluesky",
 )
 private val COMMUNICATION_HINTS = listOf(
     "whatsapp", "telegram", "messenger", "signal", "chat", "mail", "gmail",
@@ -186,7 +327,7 @@ private val PHOTO_VIDEO_HINTS = listOf(
 )
 private val MUSIC_HINTS = listOf(
     "spotify", "music", "musik", "joox", "soundcloud", "podcast", "radio",
-    "deezer", "tidal",
+    "deezer", "tidal", "suno", "bitchord", "applemusic",
 )
 private val GAMES_HINTS = listOf(
     "game", "mlbb", "mobilelegends", "pubg", "freefire", "genshin",
@@ -206,24 +347,40 @@ private val EDUCATION_HINTS = listOf(
 private val PRODUCTIVITY_HINTS = listOf(
     "docs", "sheets", "slides", "drive", "office", "word", "excel",
     "notes", "catatan", "keep", "calendar", "kalender", "todo", "task",
-    "notion", "obsidian", "evernote", "trello", "slack", "authenticator",
+    "notion", "obsidian", "evernote", "trello", "slack", "chatgpt", "openai",
+    "gemini", "claude", "copilot", "perplexity", "scanner", "camscanner",
 )
 private val ENTERTAINMENT_HINTS = listOf(
-    "youtube", "video", "tv", "netflix", "disney", "vidio", "viu",
-    "stream", "film", "movie", "bilibili", "twitch",
+    "youtube", "netflix", "disney", "vidio", "viu", "bittv", "rcti",
+    "stream", "film", "movie", "bilibili", "twitch", "primevideo",
+)
+// Strong utility signals checked before everything else: browsers declare
+// the Android SOCIAL category and authenticators/VPNs declare PRODUCTIVITY,
+// which is how rc.10 put Chrome/Edge in Sosial and 40+ apps in Produktivitas.
+private val STRONG_UTILITIES_HINTS = listOf(
+    "browser", "chrome", "firefox", "emmx", "opera", "brave", "duckduckgo",
+    "vivaldi", "sbrowser", "authenticator", "onedotonedotone", "cloudflare",
+    "vpn", "bitwarden", "keepass", "password", "com.android.settings",
+    "vending", "play store",
 )
 private val UTILITIES_HINTS = listOf(
-    "settings", "pengaturan", "files", "file", "clock", "jam",
-    "calculator", "kalkulator", "weather", "cuaca", "browser", "chrome",
-    "firefox", "edge", "vpn", "terminal", "monitor", "tools", "cleaner",
-    "battery", "flashlight", "compass", "launcher", "termux", "sim",
+    "settings", "pengaturan", "setelan", "files", "file", "clock", "jam",
+    "calculator", "kalkulator", "weather", "cuaca", "edge", "terminal",
+    "monitor", "tools", "cleaner", "battery", "flashlight", "compass",
+    "launcher", "termux", "sim", "telkomsel", "indosat", "smartfren", "by.u",
+    "apkpure", "pawxy",
 )
 
+private val AI_HINTS = listOf(
+    "chatgpt", "openai", "gemini", "claude", "copilot", "perplexity",
+)
 private val CATEGORY_HINTS: List<Pair<AppLibraryCategory, List<String>>> = listOf(
+    AppLibraryCategory.UTILITIES to STRONG_UTILITIES_HINTS,
     AppLibraryCategory.FINANCE to FINANCE_HINTS,
     AppLibraryCategory.SHOPPING to SHOPPING_HINTS,
     AppLibraryCategory.TRAVEL to TRAVEL_HINTS,
     AppLibraryCategory.SOCIAL to SOCIAL_HINTS,
+    AppLibraryCategory.PRODUCTIVITY to AI_HINTS,
     AppLibraryCategory.COMMUNICATION to COMMUNICATION_HINTS,
     AppLibraryCategory.PHOTO_VIDEO to PHOTO_VIDEO_HINTS,
     AppLibraryCategory.MUSIC to MUSIC_HINTS,
@@ -236,23 +393,46 @@ private val CATEGORY_HINTS: List<Pair<AppLibraryCategory, List<String>>> = listO
     AppLibraryCategory.UTILITIES to UTILITIES_HINTS,
 )
 
-/** Category from the Android app category first, then package/label hints. */
+private val HINT_TOKEN_SPLIT = Regex("[^\\p{Alnum}.]+")
+
+/**
+ * Short hints ("bri", "pos", "jam") must match a whole token or token prefix,
+ * never a random substring ("excel" must not match a telecom hint, etc.).
+ */
+private fun hintMatches(hint: String, haystack: String, tokens: List<String>): Boolean =
+    if (hint.length > 3 || '.' in hint) {
+        hint in haystack
+    } else {
+        tokens.any { it == hint || it.startsWith(hint) }
+    }
+
+/**
+ * Package/label heuristics FIRST, Android category only as a fallback
+ * (rc.10: Chrome/Edge declared SOCIAL, X declared NEWS, and dozens of apps
+ * declared PRODUCTIVITY, burying the real panels). An app with no signal at
+ * all is Lainnya — never Produktivitas by default.
+ */
 fun appLibraryCategory(app: AppInfo): AppLibraryCategory {
-    when (app.category) {
-        CATEGORY_SOCIAL -> return AppLibraryCategory.SOCIAL
-        CATEGORY_PRODUCTIVITY -> return AppLibraryCategory.PRODUCTIVITY
-        CATEGORY_GAME -> return AppLibraryCategory.GAMES
-        CATEGORY_AUDIO -> return AppLibraryCategory.MUSIC
-        CATEGORY_VIDEO, CATEGORY_IMAGE -> return AppLibraryCategory.PHOTO_VIDEO
-        CATEGORY_NEWS -> return AppLibraryCategory.NEWS
-        CATEGORY_MAPS -> return AppLibraryCategory.TRAVEL
-        CATEGORY_ACCESSIBILITY -> return AppLibraryCategory.UTILITIES
-    }
+    // X's package still says twitter, but guard the bare label too.
+    if (app.systemLabel.trim() == "X") return AppLibraryCategory.SOCIAL
     val haystack = (app.packageName + " " + app.systemLabel).lowercase()
+    val tokens = haystack.split(HINT_TOKEN_SPLIT).filter { it.isNotEmpty() }
+        .flatMap { it.split('.') }
     for ((category, hints) in CATEGORY_HINTS) {
-        if (hints.any { it in haystack }) return category
+        if (hints.any { hintMatches(it, haystack, tokens) }) return category
     }
-    return AppLibraryCategory.OTHER
+    return when (app.category) {
+        CATEGORY_SOCIAL -> AppLibraryCategory.SOCIAL
+        CATEGORY_GAME -> AppLibraryCategory.GAMES
+        CATEGORY_AUDIO -> AppLibraryCategory.MUSIC
+        CATEGORY_VIDEO, CATEGORY_IMAGE -> AppLibraryCategory.PHOTO_VIDEO
+        CATEGORY_NEWS -> AppLibraryCategory.NEWS
+        CATEGORY_MAPS -> AppLibraryCategory.TRAVEL
+        CATEGORY_ACCESSIBILITY -> AppLibraryCategory.UTILITIES
+        // CATEGORY_PRODUCTIVITY deliberately unmapped: too many apps declare
+        // it lazily; real productivity apps match the hints above.
+        else -> AppLibraryCategory.OTHER
+    }
 }
 
 /**
@@ -279,3 +459,29 @@ fun duplicateAppLabels(apps: List<AppInfo>): Set<String> =
         .eachCount()
         .filterValues { it > 1 }
         .keys
+
+private val PACKAGE_SEGMENT_NOISE = setOf(
+    "com", "org", "net", "io", "id", "co", "android", "app", "apps",
+    "mobile", "google", "www",
+)
+
+/**
+ * Short differentiator for duplicate labels (two "Authenticator" apps):
+ * the first meaningful package segment, e.g. Microsoft vs Google. The UI
+ * appends it only when the label is actually duplicated on that surface.
+ */
+fun duplicateLabelDifferentiator(app: AppInfo): String {
+    val segment = app.packageName.lowercase().split('.')
+        .firstOrNull { it.length > 1 && it !in PACKAGE_SEGMENT_NOISE }
+        ?: return ""
+    // google was filtered as noise above only when a later segment exists;
+    // com.google.android.apps.authenticator2 should still read "Google".
+    val chosen = if (segment.startsWith("authenticator") &&
+        "google" in app.packageName.lowercase()
+    ) {
+        "google"
+    } else {
+        segment
+    }
+    return chosen.replaceFirstChar { it.uppercaseChar() }
+}

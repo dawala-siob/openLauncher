@@ -45,7 +45,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.vaultPackages
 import io.github.bonfiglioalessio.openlauncher.data.model.visibleAppsOutsideVault
 import io.github.bonfiglioalessio.openlauncher.data.model.AppLibraryCategory
 import io.github.bonfiglioalessio.openlauncher.data.model.IosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.curatedEssentialApps
+import io.github.bonfiglioalessio.openlauncher.data.model.curatedIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.groupAppLibrary
+import io.github.bonfiglioalessio.openlauncher.data.model.looksLikeRc10AutoSeed
 import io.github.bonfiglioalessio.openlauncher.data.model.migrateToIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.repairIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.resolveIosHomeLayout
@@ -132,6 +135,7 @@ data class IosHomeState(
     val pages: List<List<AppInfo>> = listOf(emptyList()),
     val library: Map<AppLibraryCategory, List<AppInfo>> = emptyMap(),
     val migratedLayout: IosHomeLayout? = null,
+    val resetRequested: Boolean = false,
 )
 
 @HiltViewModel
@@ -364,27 +368,39 @@ class HomeViewModel internal constructor(
         val usable = apps.filterNot { it.isPrivateSpace || it.isProfilePaused }
         val byKey = usable.associateBy { it.appKey }
         val stored = prefs.iosHomeLayout
-        // Seed priority for an empty home (rc.9 bug): favorites first, then
-        // everyday essentials, then the rest alphabetically.
+        // Seed priority: favorites first, then curated essentials only.
+        // Never alphabetical fill (rc.10 first page was essentials + A-C run).
         val favoriteKeys = favs.map { normalizedFavoriteKey(it) }
-        val essentialHints = listOf(
-            "dialer", "phone", "camera", "settings", "chrome", "browser",
-            "maps", "photos", "gallery", "clock", "calendar", "files",
-        )
-        val seedKeys = (favoriteKeys + usable
-            .sortedWith(
-                compareByDescending<AppInfo> { app ->
-                    essentialHints.any { it in app.packageName.lowercase() }
-                }.thenBy { it.appLabel.lowercase() },
-            )
-            .map { it.appKey }).distinct()
+        val seedKeys = (favoriteKeys + curatedEssentialApps(usable).map { it.appKey })
+            .distinct()
         val migrated = when {
             usable.isEmpty() -> null
+            prefs.iosHomeResetRequested -> curatedIosHomeLayout(usable)
             stored == null -> migrateToIosHomeLayout(
                 favoriteKeys = favoriteKeys,
                 visibleAppKeys = byKey.keys.toList(),
                 seedKeys = seedKeys,
             )
+            // rc.10 auto-seed stored before the autoSeeded flag existed:
+            // keep the user's dock, re-seed the page with curated essentials.
+            looksLikeRc10AutoSeed(stored, byKey) ->
+                curatedIosHomeLayout(usable, keepDock = stored.dock)
+            stored.autoSeeded -> {
+                // Refresh an auto-seeded page when curation improves, but
+                // only if it still holds no user-placed apps: an auto page
+                // contains essentials (and dock favorites) exclusively.
+                val curated = curatedIosHomeLayout(usable, keepDock = stored.dock)
+                val storedPageKeys = stored.pages.flatten().toSet()
+                val curatedPageKeys = curated.pages.flatten().toSet()
+                if (stored.pages.size <= 1 &&
+                    storedPageKeys.all { it in curatedPageKeys }
+                ) {
+                    curated.takeIf { it != stored }
+                } else {
+                    repairIosHomeLayout(stored, seedKeys, byKey.keys)
+                        .takeIf { it != stored }
+                }
+            }
             else -> repairIosHomeLayout(stored, seedKeys, byKey.keys)
                 .takeIf { it != stored }
         }
@@ -394,19 +410,23 @@ class HomeViewModel internal constructor(
             pages = layout.pages.map { page -> page.mapNotNull(byKey::get) },
             library = groupAppLibrary(usable),
             migratedLayout = migrated,
+            resetRequested = prefs.iosHomeResetRequested && usable.isNotEmpty(),
         )
     }.flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, IosHomeState())
 
-    private var iosMigrationPersisted = false
+    private var lastPersistedIosLayout: IosHomeLayout? = null
 
     init {
         viewModelScope.launch {
             iosHome.collect { state ->
                 val migrated = state.migratedLayout
-                if (migrated != null && !iosMigrationPersisted) {
-                    iosMigrationPersisted = true
+                if (migrated != null && migrated != lastPersistedIosLayout) {
+                    lastPersistedIosLayout = migrated
                     prefsRepository.setIosHomeLayout(migrated)
+                    if (state.resetRequested) {
+                        prefsRepository.clearIosHomeResetRequest()
+                    }
                 }
             }
         }

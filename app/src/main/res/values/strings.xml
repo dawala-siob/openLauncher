@@ -588,6 +588,8 @@
     <string name="design_performance_mode_desc">Lighter glass effects for smoother scrolling and less battery use</string>
     <string name="design_dark_icons">Dark icons</string>
     <string name="design_dark_icons_desc">Deepen app icon colors on the Liquid Glass home</string>
+    <string name="design_reset_home_layout">Reset home layout</string>
+    <string name="design_reset_home_layout_desc">Dock and first page are re-seeded with essential apps; everything else stays in the App Library</string>
     <string name="ios_search_pill">Search</string>
     <string name="ios_home_empty">No apps on this page yet. Swipe to the App Library to open everything.</string>
     <string name="app_library_title">App Library</string>

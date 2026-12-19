@@ -119,6 +119,8 @@ data class HomePrefs(
     val homeLayoutMode: String = HomeLayoutMode.IOS.id,
     /** Liquid Glass paged layout; null until migrated from favorites. */
     val iosHomeLayout: IosHomeLayout? = null,
+    /** Transient Settings request to re-seed the curated home layout. */
+    val iosHomeResetRequested: Boolean = false,
     val reduceMotion: Boolean = false,
     val performanceMode: Boolean = false,
     val darkIcons: Boolean = false,
@@ -220,6 +222,7 @@ class PrefsRepository internal constructor(
         val BUILTIN_WIDGETS_RAW = stringPreferencesKey("builtin_widgets_raw")
         val WIDGET_SIZES_RAW = stringPreferencesKey("widget_sizes_raw")
         val IOS_HOME_LAYOUT_RAW = stringPreferencesKey("ios_home_layout_raw")
+        val IOS_HOME_RESET_REQUESTED = booleanPreferencesKey("ios_home_reset_requested")
         /** Set once the user explicitly picks a home layout, so the iOS default migration runs once. */
         val HOME_LAYOUT_CHOSEN = booleanPreferencesKey("home_layout_chosen")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
@@ -331,6 +334,7 @@ class PrefsRepository internal constructor(
                 HomeLayoutMode.IOS.id
             },
             iosHomeLayout = parseIosHomeLayout(p[IOS_HOME_LAYOUT_RAW]),
+            iosHomeResetRequested = p[IOS_HOME_RESET_REQUESTED] ?: false,
             reduceMotion = p[REDUCE_MOTION] ?: false,
             performanceMode = p[PERFORMANCE_MODE] ?: false,
             darkIcons = p[DARK_ICONS] ?: false,
@@ -636,6 +640,13 @@ class PrefsRepository internal constructor(
     }
     suspend fun setIosHomeLayout(layout: IosHomeLayout) {
         dataStore.edit { it[IOS_HOME_LAYOUT_RAW] = serializeIosHomeLayout(layout) }
+    }
+    /** Settings → Reset layout home; HomeViewModel consumes and clears it. */
+    suspend fun requestIosHomeReset() {
+        dataStore.edit { it[IOS_HOME_RESET_REQUESTED] = true }
+    }
+    suspend fun clearIosHomeResetRequest() {
+        dataStore.edit { it[IOS_HOME_RESET_REQUESTED] = false }
     }
     suspend fun setReduceMotion(enabled: Boolean) { dataStore.edit { it[REDUCE_MOTION] = enabled } }
     suspend fun setPerformanceMode(enabled: Boolean) { dataStore.edit { it[PERFORMANCE_MODE] = enabled } }

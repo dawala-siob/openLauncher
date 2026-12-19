@@ -63,18 +63,51 @@ class IosHomeLayoutTest {
     }
 
     @Test
-    fun categoryFromAndroidCategoryFirst() {
+    fun categoryHeuristicsBeatAndroidCategory() {
+        // rc.10: browsers declare SOCIAL, X declares NEWS, authenticators
+        // declare PRODUCTIVITY. Heuristics must win over the declaration.
+        assertEquals(
+            AppLibraryCategory.UTILITIES,
+            appLibraryCategory(app("Chrome", "com.android.chrome", category = 4)),
+        )
+        assertEquals(
+            AppLibraryCategory.UTILITIES,
+            appLibraryCategory(app("Edge", "com.microsoft.emmx", category = 4)),
+        )
         assertEquals(
             AppLibraryCategory.SOCIAL,
-            appLibraryCategory(app("Whatever", "x.y", category = 4)),
+            appLibraryCategory(app("X", "com.twitter.android", category = 5)),
         )
+        assertEquals(
+            AppLibraryCategory.UTILITIES,
+            appLibraryCategory(
+                app("Authenticator", "com.google.android.apps.authenticator2", category = 7),
+            ),
+        )
+        assertEquals(
+            AppLibraryCategory.UTILITIES,
+            appLibraryCategory(app("1.1.1.1", "com.cloudflare.onedotonedotone", category = 7)),
+        )
+    }
+
+    @Test
+    fun unknownAppIsOtherNotProductivity() {
+        assertEquals(
+            AppLibraryCategory.OTHER,
+            appLibraryCategory(app("Zebra", "com.example.zebra", category = 7)),
+        )
+        assertEquals(
+            AppLibraryCategory.OTHER,
+            appLibraryCategory(app("Zebra", "com.example.zebra")),
+        )
+        // Android category still works as a fallback where it is trustworthy.
         assertEquals(
             AppLibraryCategory.GAMES,
             appLibraryCategory(app("Whatever", "x.y", category = 0)),
         )
         assertEquals(
-            AppLibraryCategory.PRODUCTIVITY,
-            appLibraryCategory(app("Whatever", "x.y", category = 7)),
+            AppLibraryCategory.SOCIAL,
+            appLibraryCategory(app("Whatever", "x.y", category = 4)),
         )
         assertEquals(
             AppLibraryCategory.TRAVEL,
@@ -110,6 +143,38 @@ class IosHomeLayoutTest {
         assertEquals(
             listOf(AppLibraryCategory.COMMUNICATION, AppLibraryCategory.ENTERTAINMENT),
             grouped.keys.toList(),
+        )
+        // Fixed display order regardless of input order (rc.10 was random).
+        val ordered = groupAppLibrary(
+            listOf(
+                app("Zebra", "com.example.zebra"),
+                app("Chrome", "com.android.chrome"),
+                app("Maps", "com.google.android.apps.maps"),
+                app("Spotify", "com.spotify.music"),
+                app("Foto", "com.google.android.apps.photos"),
+                app("YouTube", "com.google.android.youtube"),
+                app("Alfagift", "com.alfamart.alfagift"),
+                app("DANA", "id.dana"),
+                app("Notion", "notion.id"),
+                app("WhatsApp", "com.whatsapp"),
+                app("Instagram", "com.instagram.android"),
+            ),
+        )
+        assertEquals(
+            listOf(
+                AppLibraryCategory.SOCIAL,
+                AppLibraryCategory.COMMUNICATION,
+                AppLibraryCategory.PRODUCTIVITY,
+                AppLibraryCategory.FINANCE,
+                AppLibraryCategory.SHOPPING,
+                AppLibraryCategory.ENTERTAINMENT,
+                AppLibraryCategory.PHOTO_VIDEO,
+                AppLibraryCategory.MUSIC,
+                AppLibraryCategory.TRAVEL,
+                AppLibraryCategory.UTILITIES,
+                AppLibraryCategory.OTHER,
+            ),
+            ordered.keys.toList(),
         )
         assertEquals(
             listOf("Telegram", "WhatsApp"),
@@ -175,6 +240,15 @@ class IosHomeLayoutTest {
         assertEquals(AppLibraryCategory.PHOTO_VIDEO, appLibraryCategory(app("CapCut", "com.lemon.lvoverseas")))
         assertEquals(AppLibraryCategory.MUSIC, appLibraryCategory(app("Spotify", "com.spotify.music")))
         assertEquals(AppLibraryCategory.PRODUCTIVITY, appLibraryCategory(app("Notion", "notion.id")))
+        // ChatGPT is an AI assistant, not a chat app; Play Store is a utility.
+        assertEquals(
+            AppLibraryCategory.PRODUCTIVITY,
+            appLibraryCategory(app("ChatGPT", "com.openai.chatgpt", category = 4)),
+        )
+        assertEquals(
+            AppLibraryCategory.UTILITIES,
+            appLibraryCategory(app("Play Store", "com.android.vending", category = 7)),
+        )
     }
 
     @Test
@@ -185,5 +259,107 @@ class IosHomeLayoutTest {
         val grouped = groupAppLibrary(listOf(a, same, work))
         assertEquals(2, grouped.values.flatten().size)
         assertEquals(setOf("siobi launcher"), duplicateAppLabels(listOf(a, work)))
+    }
+
+    @Test
+    fun curatedSeedIsEssentialsOnlyInSlotOrder() {
+        val apps = listOf(
+            app("Alfagift", "com.alfamart.alfagift"),
+            app("Setelan", "com.android.settings"),
+            app("Kamera", "com.motorola.camera3"),
+            app("Chrome", "com.android.chrome"),
+            app("WhatsApp", "com.whatsapp"),
+            app("Telepon", "com.google.android.dialer"),
+            app("Foto", "com.google.android.apps.photos"),
+            app("Maps", "com.google.android.apps.maps"),
+            app("Jam", "com.google.android.deskclock"),
+            app("Kalender", "com.google.android.calendar"),
+            app("Files", "com.google.android.documentsui"),
+            app("APKPure", "com.apkpure.aegon"),
+            app("BitChord", "com.example.bitchord"),
+        )
+        val layout = curatedIosHomeLayout(apps)
+        // Dock: phone, chat, browser, camera.
+        assertEquals(
+            listOf(
+                "com.google.android.dialer|0",
+                "com.whatsapp|0",
+                "com.android.chrome|0",
+                "com.motorola.camera3|0",
+            ),
+            layout.dock,
+        )
+        // Page: remaining essentials in slot order, no alphabetical fill.
+        assertEquals(
+            listOf(
+                "com.google.android.apps.photos|0",
+                "com.google.android.apps.maps|0",
+                "com.google.android.deskclock|0",
+                "com.google.android.calendar|0",
+                "com.android.settings|0",
+                "com.google.android.documentsui|0",
+            ),
+            layout.pages[0],
+        )
+        assertTrue(layout.autoSeeded)
+        val all = layout.dock + layout.pages.flatten()
+        assertTrue("com.alfamart.alfagift|0" !in all)
+        assertTrue("com.apkpure.aegon|0" !in all)
+    }
+
+    @Test
+    fun rc10AutoSeedPatternDetectedButManualLayoutKept() {
+        val essentials = listOf(
+            app("Chrome", "com.android.chrome"),
+            app("Files", "com.google.android.documentsui"),
+            app("Foto", "com.google.android.apps.photos"),
+            app("Jam", "com.google.android.deskclock"),
+            app("Kalender", "com.google.android.calendar"),
+            app("Kamera", "com.motorola.camera3"),
+            app("Maps", "com.google.android.apps.maps"),
+            app("Pawxy", "com.example.pawxy"),
+            app("Setelan", "com.android.settings"),
+            app("Telepon", "com.google.android.dialer"),
+        )
+        val alphabetical = listOf(
+            "AI Life", "Alfagift", "APKPure", "Authenticator", "BitChord",
+            "BitTV", "BOA", "by.U", "CamScanner", "Canva", "CapCut", "ChatGPT",
+            "DANA", "Discord",
+        ).mapIndexed { i, label -> app(label, "com.example.a$i") }
+        val page = (essentials + alphabetical).take(24)
+        val byKey = page.associateBy { it.appKey }
+        val rc10 = IosHomeLayout(
+            dock = listOf("com.whatsapp|0"),
+            pages = listOf(page.map { it.appKey }),
+        )
+        assertTrue(looksLikeRc10AutoSeed(rc10, byKey))
+        // Flagged layouts and short/manual pages are never touched.
+        assertTrue(!looksLikeRc10AutoSeed(rc10.copy(autoSeeded = true), byKey))
+        val manual = rc10.copy(pages = listOf(page.take(12).map { it.appKey }))
+        assertTrue(!looksLikeRc10AutoSeed(manual, byKey))
+        val shuffled = rc10.copy(pages = listOf(page.map { it.appKey }.reversed()))
+        assertTrue(!looksLikeRc10AutoSeed(shuffled, byKey))
+    }
+
+    @Test
+    fun autoSeededFlagRoundTrips() {
+        val layout = IosHomeLayout(
+            dock = listOf("a.b|0"),
+            pages = listOf(listOf("c.d|0")),
+            autoSeeded = true,
+        )
+        assertEquals(layout, parseIosHomeLayout(serializeIosHomeLayout(layout)))
+    }
+
+    @Test
+    fun duplicateLabelsGetPackageDifferentiator() {
+        val microsoft = app("Authenticator", "com.microsoft.authenticator")
+        val google = app("Authenticator", "com.google.android.apps.authenticator2")
+        assertEquals(
+            setOf("authenticator"),
+            duplicateAppLabels(listOf(microsoft, google)),
+        )
+        assertEquals("Microsoft", duplicateLabelDifferentiator(microsoft))
+        assertEquals("Google", duplicateLabelDifferentiator(google))
     }
 }

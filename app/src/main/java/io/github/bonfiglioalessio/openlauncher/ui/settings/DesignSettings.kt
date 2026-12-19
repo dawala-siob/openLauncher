@@ -185,6 +185,13 @@ internal fun DesignSettingsSection(homePrefs: HomePrefs, prefsRepository: PrefsR
         checked = homePrefs.darkIcons,
         onCheckedChange = { scope.launch { prefsRepository.setDarkIcons(it) } },
     )
+    if (homePrefs.homeLayoutMode == HomeLayoutMode.IOS.id) {
+        SettingsAction(
+            title = stringResource(R.string.design_reset_home_layout),
+            subtitle = stringResource(R.string.design_reset_home_layout_desc),
+            onClick = { scope.launch { prefsRepository.requestIosHomeReset() } },
+        )
+    }
     SettingsAction(
         title = stringResource(R.string.design_reset_icons),
         subtitle = stringResource(R.string.design_reset_icons_desc),

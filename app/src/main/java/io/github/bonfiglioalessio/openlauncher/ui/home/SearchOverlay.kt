@@ -230,7 +230,7 @@ fun SearchOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.28f))
+            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.52f))
             .pointerInput(dismissThresholdPx) {
                 val tracker = SwipeThresholdTracker(dismissThresholdPx)
                 detectVerticalDragGestures(

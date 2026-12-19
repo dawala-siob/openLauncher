@@ -628,13 +628,20 @@ fun HomeScreen(
                 ),
         ) {
         // Readability scrim over busy/bright wallpapers (user slider, rc.8).
-        val scrim = scrimAlpha(homePrefs.scrimPercent)
+        // Liquid Glass home gets a stronger floor so wallpaper script never
+        // fights icon labels (rc.10), while staying Balanced/translucent.
+        val scrim = if (iosMode) {
+            maxOf(scrimAlpha(homePrefs.scrimPercent), 0.66f)
+        } else {
+            scrimAlpha(homePrefs.scrimPercent)
+        }
         if (scrim > 0f) {
             Box(
                 modifier = Modifier.fillMaxSize().background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         colors = listOf(
-                            (if (homeDarkText) Color.White else Color.Black).copy(alpha = scrim * 0.55f),
+                            (if (homeDarkText) Color.White else Color.Black)
+                                .copy(alpha = scrim * if (iosMode) 0.90f else 0.55f),
                             (if (homeDarkText) Color.White else Color.Black).copy(alpha = scrim),
                         ),
                     ),

@@ -27,8 +27,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
  * RenderEffect (Modifier.blur, API 31+) unless effects are reduced.
  */
 enum class GlassLevel(val fillAlpha: Float, val highlightAlpha: Float, val blurDp: Dp, val elevationDp: Dp) {
-    ULTRA(0.44f, 0.55f, 28.dp, 18.dp),
-    REGULAR(0.40f, 0.42f, 20.dp, 10.dp),
+    ULTRA(0.52f, 0.55f, 28.dp, 18.dp),
+    REGULAR(0.62f, 0.42f, 20.dp, 10.dp),
     SUBTLE(0.16f, 0.30f, 10.dp, 4.dp),
 }
 
