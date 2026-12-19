@@ -61,7 +61,7 @@ fun GeminiBar(
 @Composable
 fun HomeSearchBar(
     onSearchClick: () -> Unit,
-    onVoiceClick: () -> Unit,
+    onVoiceClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     HomeBottomPill(
@@ -70,11 +70,13 @@ fun HomeSearchBar(
         onMainClick = onSearchClick,
         modifier = modifier,
     ) {
-        PillActionButton(
-            iconRes = R.drawable.ic_mic_outline,
-            contentDescription = stringResource(R.string.gemini_voice_cd),
-            onClick = onVoiceClick,
-        )
+        if (onVoiceClick != null) {
+            PillActionButton(
+                iconRes = R.drawable.ic_mic_outline,
+                contentDescription = stringResource(R.string.gemini_voice_cd),
+                onClick = onVoiceClick,
+            )
+        }
     }
 }
 

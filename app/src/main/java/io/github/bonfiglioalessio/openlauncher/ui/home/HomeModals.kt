@@ -1,6 +1,9 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,6 +68,7 @@ internal class HomeModalState {
     var showEditQuickChips by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
+    var vaultConfirmApp by mutableStateOf<AppInfo?>(null)
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -98,6 +102,7 @@ internal class HomeModalState {
         showEditQuickChips = false
         showEditWidgets = false
         showAccessibilityDisclosure = false
+        vaultConfirmApp = null
     }
 }
 
@@ -151,10 +156,12 @@ internal fun BoxScope.HomeModalsHost(
             onToggleFavorite = { viewModel.toggleFavorite(activeModalApp) },
             isHidden = activeModalApp.appKey in hiddenAppKeys,
             onToggleHidden = {
-                viewModel.setAppHidden(
-                    app = activeModalApp,
-                    hidden = activeModalApp.appKey !in hiddenAppKeys,
-                )
+                if (activeModalApp.appKey in hiddenAppKeys) {
+                    viewModel.setAppHidden(app = activeModalApp, hidden = false)
+                } else {
+                    // Confirm first: the app will vanish everywhere, search included.
+                    modals.vaultConfirmApp = activeModalApp
+                }
             },
             onAddToFolder = if (!activeModalApp.isPrivateSpace) {
                 { modals.addToFolderApp = activeModalApp }
@@ -203,6 +210,30 @@ internal fun BoxScope.HomeModalsHost(
             onDismiss = {
                 modals.modalApp = null
                 modals.modalFolderContextId = null
+            },
+        )
+    }
+
+    val vaultConfirmApp = modals.vaultConfirmApp
+    if (vaultConfirmApp != null) {
+        AlertDialog(
+            onDismissRequest = { modals.vaultConfirmApp = null },
+            title = { Text(stringResource(R.string.vault_confirm_title, vaultConfirmApp.appLabel)) },
+            text = { Text(stringResource(R.string.vault_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setAppHidden(app = vaultConfirmApp, hidden = true)
+                        modals.vaultConfirmApp = null
+                        modals.modalApp = null
+                        modals.modalFolderContextId = null
+                    },
+                ) { Text(stringResource(R.string.hide_from_drawer)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { modals.vaultConfirmApp = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -298,6 +329,7 @@ internal fun BoxScope.HomeModalsHost(
                         initialName = activeEditingFolder.name,
                         initialApps = rawFolderApps,
                         allApps = allApps,
+                        vaultKeys = hiddenAppKeys,
                         onSave = { name, apps ->
                             viewModel.updateFolder(
                                 folderId = activeEditingFolder.id,
@@ -348,8 +380,10 @@ internal fun BoxScope.HomeModalsHost(
     val activeAddToFolderApp = modals.addToFolderApp
     if (activeAddToFolderApp != null) {
         val folderFallbackName = stringResource(R.string.folder_default_name)
-        val folderAppCounts = remember(folderAppsByFolderId) {
-            folderAppsByFolderId.mapValues { it.value.size }
+        val folderAppCounts = remember(folderAppsByFolderId, hiddenAppKeys) {
+            folderAppsByFolderId.mapValues { (_, apps) ->
+                apps.count { it.appKey !in hiddenAppKeys }
+            }
         }
         NiagaraBottomSheet(onDismiss = { modals.addToFolderApp = null }) {
             CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
@@ -414,6 +448,7 @@ internal fun BoxScope.HomeModalsHost(
                 EditQuickChipsSheet(
                     currentChips = homePrefs.quickChips,
                     allApps = allApps,
+                    vaultKeys = hiddenAppKeys,
                     onSave = { updated ->
                         viewModel.saveQuickChips(updated)
                         modals.showEditQuickChips = false
@@ -450,6 +485,7 @@ internal fun BoxScope.HomeModalsHost(
                     onRemove = { id -> viewModel.removeHomeWidget(id) },
                     onAddWidget = { item -> widgetController?.addWidget(item) },
                     onDismiss = { modals.showEditWidgets = false },
+                    vaultKeys = hiddenAppKeys,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -470,7 +506,6 @@ internal fun BoxScope.HomeModalsHost(
 @Composable
 internal fun HomeSearchLayer(
     viewModel: HomeViewModel,
-    hiddenAppKeys: Set<String>,
     webSearchEngine: WebSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
@@ -487,7 +522,6 @@ internal fun HomeSearchLayer(
         query = searchQuery,
         suggestions = searchSuggestions,
         filteredApps = filteredApps,
-        hiddenAppKeys = hiddenAppKeys,
         onQueryChange = { viewModel.updateSearchQuery(it) },
         onAppClick = onLaunchApp,
         onAppLongClick = onAppLongClick,

@@ -92,8 +92,8 @@
     <string name="rail_a11y_jump_launcher">Go to launcher options</string>
     <string name="work_section_title">Work</string>
     <string name="work_paused_label">Work · Paused</string>
-    <string name="hide_from_drawer">Hide from drawer</string>
-    <string name="show_in_drawer">Show in drawer</string>
+    <string name="hide_from_drawer">Move to vault</string>
+    <string name="show_in_drawer">Remove from vault</string>
     <string name="rename_app">Rename</string>
     <string name="rename_app_title">Rename app</string>
     <string name="rename_app_original">Original name: %1$s</string>
@@ -105,15 +105,24 @@
     <string name="change_icon_original">Original app icon</string>
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Search icons</string>
-    <string name="hidden_app_label">Hidden</string>
+    <string name="hidden_app_label">Vault</string>
     <string name="settings_section_drawer">App list &amp; Alphabet</string>
-    <string name="settings_hidden_apps">Hidden apps</string>
-    <string name="settings_hidden_apps_none">None. Long-press an app to hide it</string>
+    <string name="settings_hidden_apps">App vault</string>
+    <string name="settings_hidden_apps_none">No apps in the vault yet</string>
     <plurals name="settings_hidden_apps_count">
-        <item quantity="one">%1$d app hidden from the drawer</item>
-        <item quantity="other">%1$d apps hidden from the drawer</item>
+        <item quantity="one">%1$d app in the vault</item>
+        <item quantity="other">%1$d apps in the vault</item>
     </plurals>
-    <string name="settings_hidden_apps_desc">Hidden apps don\'t appear in the drawer or recent installs. To open one, search its full name. Pinned favorites stay on Home. Tap one to show it again.</string>
+    <string name="settings_hidden_apps_desc">Vault apps are invisible everywhere in Siobi Launcher: drawer, search (even by exact name), favorites, folders, shortcuts, quick chips, badges, notifications and widgets. Their favorites, folder places and shortcuts are kept and reappear when an app leaves the vault. Manage the vault only here, in Settings > Privacy.</string>
+    <string name="settings_category_privacy">Privacy</string>
+    <string name="settings_category_privacy_desc">App vault</string>
+    <string name="settings_vault_limit_warning">Honest limit: Siobi only hides vault apps inside this launcher. They stay visible in Android Settings and other system screens, and their notifications still arrive in the system shade. For system-level isolation, use Android Private Space.</string>
+    <string name="settings_vault_migration_note">Apps you hid with older versions were moved into the vault automatically.</string>
+    <string name="settings_vault_add">Add app to vault</string>
+    <string name="settings_vault_add_desc">Pick an app. It will disappear from the whole launcher, search included.</string>
+    <string name="vault_confirm_title">Move %1$s to the vault?</string>
+    <string name="vault_confirm_body">The app will not be visible anywhere in Siobi Launcher, including search by its exact name, favorites, folders, badges and notifications. It stays installed and visible in Android Settings. You can remove it from the vault later in Settings > Privacy.</string>
+    <string name="settings_swipe_app_unavailable">App unavailable</string>
     <string name="private_section_title">Private</string>
     <string name="private_unlock">Unlock private space</string>
     <string name="private_lock">Lock private space</string>
@@ -400,7 +409,7 @@
     <string name="settings_backup_export_desc">Save settings, Home and folders to a file</string>
     <string name="settings_backup_import">Import setup</string>
     <string name="settings_backup_import_desc">Restore a file exported from Siobi Launcher</string>
-    <string name="backup_export_body">The file includes settings, hidden apps, app names and icons, favorites and folders. Widgets, the imported clock font and search history are not included.</string>
+    <string name="backup_export_body">The file includes settings, app names and icons, favorites and folders. The app vault is never included: neither the list of vault apps nor any reference to them. Widgets, the imported clock font and search history are not included either.</string>
     <string name="backup_export_include_todos">Include to-dos</string>
     <string name="backup_export_choose_file">Choose file</string>
     <string name="backup_export_done">Setup exported</string>
@@ -409,7 +418,7 @@
     <string name="backup_import_newer">This backup comes from a newer version of Siobi Launcher. Update the app first.</string>
     <string name="backup_import_read_failed">Couldn\'t read the file</string>
     <string name="backup_restore_title">Replace current setup?</string>
-    <string name="backup_restore_body">Settings, hidden apps, app names and icons, favorites and folders will be replaced by the ones in the file. Apps that aren\'t installed are skipped, and widgets stay as they are.</string>
+    <string name="backup_restore_body">Settings, app names and icons, favorites and folders will be replaced by the ones in the file. Your current vault stays as it is, unless the file is an old backup that still lists hidden apps; those are restored into the vault. Apps that aren\'t installed are skipped, and widgets stay as they are.</string>
     <string name="backup_restore_todos_note">Your to-dos will be replaced too.</string>
     <string name="backup_restore_confirm">Replace</string>
     <string name="backup_restore_done">Setup restored</string>
@@ -437,7 +446,7 @@
     <string name="settings_category_system_backup">System &amp; Backup</string>
     <string name="settings_category_appearance_desc">Theme, icon pack, clock, text size, display</string>
     <string name="settings_category_home_desc">Favorites, widgets, quick chips, media, notifications</string>
-    <string name="settings_category_navigation_search_desc">Search, gestures, hidden apps, alphabet rail</string>
+    <string name="settings_category_navigation_search_desc">Search, gestures, alphabet rail</string>
     <string name="settings_category_system_backup_desc">Export, import, refresh apps, default launcher, language</string>
     <string name="settings_subsection_style">Style</string>
     <string name="settings_clock_title">Clock</string>
@@ -483,7 +492,7 @@
     <string name="settings_onboarding">First-run guide</string>
     <string name="settings_onboarding_desc">Default launcher, language, notification access, backup import</string>
     <string name="settings_auto_backup">Automatic weekly backup</string>
-    <string name="settings_auto_backup_desc">Every 7 days, writes one backup file (including to-dos) to your chosen folder. Checked when the launcher starts.</string>
+    <string name="settings_auto_backup_desc">Every 7 days, writes one backup file (including to-dos) to your chosen folder. Checked when the launcher starts. The app vault is never included.</string>
     <string name="settings_auto_backup_folder">Automatic backup folder</string>
     <string name="settings_auto_backup_folder_none">Not chosen yet</string>
     <string name="settings_auto_backup_folder_chosen">Folder chosen — tap to change</string>

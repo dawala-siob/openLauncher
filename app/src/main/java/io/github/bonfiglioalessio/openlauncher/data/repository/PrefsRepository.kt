@@ -154,7 +154,7 @@ class PrefsRepository internal constructor(
         val MROBIS_WALLPAPER_AUTO_THEME = booleanPreferencesKey("mrobis_wallpaper_auto_theme")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
-        /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
+        /** Vault `AppInfo.appKey`s (`package|userSerial`); legacy key name kept for migration. */
         val HIDDEN_APP_KEYS = stringSetPreferencesKey("hidden_app_keys")
         /** Names the user gave apps, as `appKey` + separator + label entries. */
         val CUSTOM_APP_LABELS = stringSetPreferencesKey("custom_app_labels")
@@ -179,7 +179,7 @@ class PrefsRepository internal constructor(
         val AUTO_BACKUP_LAST_FAILED = booleanPreferencesKey("auto_backup_last_failed")
     }
 
-    /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
+    /** Vault apps (legacy key, so previously hidden apps migrated): invisible on every launcher surface. */
     val hiddenAppKeys: Flow<Set<String>> = dataStore.data
         .map { it[HIDDEN_APP_KEYS] ?: emptySet() }
         .distinctUntilChanged()

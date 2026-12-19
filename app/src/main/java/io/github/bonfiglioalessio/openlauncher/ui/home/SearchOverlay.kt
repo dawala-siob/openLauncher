@@ -113,7 +113,6 @@ fun SearchOverlay(
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
     onQuickAddTodo: (text: String, scheduledAt: Long?, allDay: Boolean) -> Unit = { _, _, _ -> },
-    hiddenAppKeys: Set<String> = emptySet(),
     filteredShortcuts: List<SearchShortcut> = emptyList(),
     onShortcutClick: (SearchShortcut) -> Unit = {},
     onShortcutLongClick: (SearchShortcut) -> Unit = {},
@@ -163,7 +162,6 @@ fun SearchOverlay(
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
     val privateLabel = stringResource(R.string.private_section_title)
-    val hiddenLabel = stringResource(R.string.hidden_app_label)
     val contactLabel = stringResource(R.string.search_contact_label)
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
     val listSwipeTracker = remember(dismissThresholdPx) { SwipeThresholdTracker(dismissThresholdPx) }
@@ -565,7 +563,6 @@ fun SearchOverlay(
                                     app.isWorkProfile -> workLabel
                                     else -> null
                                 },
-                                hiddenLabel.takeIf { app.appKey in hiddenAppKeys },
                             ).joinToString(" · ").ifEmpty { null },
                             dimmed = app.isProfilePaused,
                             onClick = {

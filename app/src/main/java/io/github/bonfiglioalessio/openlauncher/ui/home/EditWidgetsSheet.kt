@@ -107,6 +107,8 @@ fun EditWidgetsSheet(
     onMonochromeThemeChange: (Boolean) -> Unit = {},
     cornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
     onCornerRadiusChange: (Int) -> Unit = {},
+    /** Vault widgets stay stored (data preserved) but are never shown or counted. */
+    vaultKeys: Set<String> = emptySet(),
 ) {
     val editList = remember { activeWidgets.toMutableStateList() }
     var didReorder by remember { mutableStateOf(false) }
@@ -124,9 +126,11 @@ fun EditWidgetsSheet(
         allApps.associateBy { it.packageName }
     }
 
-    val filteredProviders = remember(providers, searchQuery, privateProfileSerials) {
+    val filteredProviders = remember(providers, searchQuery, privateProfileSerials, vaultKeys) {
         filterWidgetProviders(
-            providers = providers,
+            providers = providers.filterNot {
+                "${it.provider.packageName}|${it.userSerialNumber}" in vaultKeys
+            },
             query = searchQuery,
             privateProfileSerials = privateProfileSerials,
         )
@@ -136,12 +140,19 @@ fun EditWidgetsSheet(
     }
     val canAddMore = activeWidgets.size < MAX_HOME_WIDGETS
 
+    val visibleWidgets = editList.withIndex().filter { (_, widget) ->
+        "${widget.packageName}|${widget.userSerialNumber}" !in vaultKeys
+    }
     val activeListState = rememberLazyListState()
     val dragDropState = rememberDragDropListState(
         listState = activeListState,
         onMove = { from, to ->
-            if (from in editList.indices && to in editList.indices) {
-                editList.add(to, editList.removeAt(from))
+            val fromReal = visibleWidgets.getOrNull(from)?.index
+            val toReal = visibleWidgets.getOrNull(to)?.index
+            if (fromReal != null && toReal != null &&
+                fromReal in editList.indices && toReal in editList.indices
+            ) {
+                editList.add(toReal, editList.removeAt(fromReal))
                 didReorder = true
             }
         },
@@ -176,7 +187,7 @@ fun EditWidgetsSheet(
     ) { isPicker ->
         if (!isPicker) {
             WidgetManagerContent(
-                editList = editList,
+                editList = visibleWidgets.map { it.value },
                 activeListState = activeListState,
                 dragDropState = dragDropState,
                 carouselHeight = carouselHeight,
@@ -351,9 +362,9 @@ private fun WidgetManagerContent(
                         runCatching { info?.loadLabel(pm) }.getOrNull()
                             ?.takeIf { it.isNotBlank() }
                             ?: appInfo?.appLabel
-                            ?: widget.packageName
+                            ?: ""
                     }
-                    val appLabel = appInfo?.appLabel ?: widget.packageName
+                    val appLabel = appInfo?.appLabel ?: stringResource(R.string.app_not_found)
                     val reconfigurable = info != null && hostManager.isReconfigurable(info)
                     val cardShape = RoundedCornerShape(16.dp)
 

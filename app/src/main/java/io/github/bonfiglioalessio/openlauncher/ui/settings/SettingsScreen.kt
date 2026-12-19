@@ -121,8 +121,9 @@ fun SettingsScreen(
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
     val homeShortcuts by viewModel.homeShortcuts.collectAsStateWithLifecycle()
-    val appList by viewModel.appList.collectAsStateWithLifecycle()
+    val appList by viewModel.visibleAppList.collectAsStateWithLifecycle()
     val hiddenApps by viewModel.hiddenApps.collectAsStateWithLifecycle()
+    val vaultKeys by viewModel.vaultKeys.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
@@ -136,7 +137,8 @@ fun SettingsScreen(
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
-    var showHiddenApps by remember { mutableStateOf(false) }
+    var showVaultAddPicker by remember { mutableStateOf(false) }
+    var pendingVaultAdd by remember { mutableStateOf<io.github.bonfiglioalessio.openlauncher.data.model.AppInfo?>(null) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
@@ -206,6 +208,7 @@ fun SettingsScreen(
         initialValue = emptyList(),
         showIconPackDialog,
         homePrefs.iconPackPackage,
+        vaultKeys,
     ) {
         // Querying installed icon packs scans packages; only pay for it when
         // the picker is actually open (or to label a non-default selection).
@@ -214,6 +217,7 @@ fun SettingsScreen(
         } else {
             withContext(Dispatchers.IO) {
                 IconPackManager.queryInstalledIconPacks(context.packageManager)
+                    .filterNot { pack -> vaultKeys.any { it.substringBeforeLast('|') == pack.packageName } }
             }
         }
     }
@@ -228,7 +232,7 @@ fun SettingsScreen(
         when (val pkg = homePrefs.iconPackPackage) {
             null -> systemDefaultLabel
             BUILTIN_OUTLINE_ICON_PACK -> builtInOutlineLabel
-            else -> installedIconPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg
+            else -> installedIconPacks.firstOrNull { it.packageName == pkg }?.label ?: systemDefaultLabel
         }
     }
     val selectedClockStyle = remember(homePrefs.clockStyle) {
@@ -308,7 +312,7 @@ fun SettingsScreen(
             HomeSwipeAction.AllApps -> swipeAllAppsLabel
             is HomeSwipeAction.LaunchApp -> {
                 appList.firstOrNull { it.appKey == action.appKey }?.appLabel
-                    ?: action.appKey.substringBefore('|')
+                    ?: resources.getString(R.string.settings_swipe_app_unavailable)
             }
         }
     }
@@ -597,7 +601,9 @@ fun SettingsScreen(
 
                         SettingsCategory.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
-                            homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
+                            homeItemsCount = favorites.count {
+                                "${it.packageName}|${it.userHandleString.ifBlank { "0" }}" !in vaultKeys
+                            } + folders.size + homeShortcuts.count { it.appKey !in vaultKeys },
                             notifAccessMissing = notifAccessMissing,
                             isCalendarGranted = isCalendarGranted,
                             onOpenEditFavorites = { showEditFavorites = true },
@@ -660,7 +666,6 @@ fun SettingsScreen(
                             swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
                             swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
                             isAccessibilityEnabled = isAccessibilityEnabled,
-                            hiddenAppsCount = hiddenApps.size,
                             onOpenBottomBarDialog = { showBottomBarDialog = true },
                             onOpenSearchEngineDialog = { showSearchEngineDialog = true },
                             onSearchContactsChange = { enabled ->
@@ -679,7 +684,6 @@ fun SettingsScreen(
                                 }
                             },
                             onOpenAccessibilityDisclosure = { showAccessibilityDisclosure = true },
-                            onOpenHiddenApps = { showHiddenApps = true },
                             onLeftHandModeChange = { enabled ->
                                 scope.launch { prefsRepository.setLeftHandMode(enabled) }
                             },
@@ -691,6 +695,14 @@ fun SettingsScreen(
                             },
                             onAlphabetPosChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
+                            },
+                        )
+
+                        SettingsCategory.PRIVACY -> PrivacySettingsContent(
+                            vaultApps = hiddenApps,
+                            onOpenAddPicker = { showVaultAddPicker = true },
+                            onRemoveFromVault = { app ->
+                                scope.launch { prefsRepository.setAppHidden(app.appKey, false) }
                             },
                         )
 
@@ -798,6 +810,7 @@ fun SettingsScreen(
                     folderAppsByFolderId = folderAppsByFolderId,
                     shortcuts = homeShortcuts,
                     allApps = appList,
+                    vaultKeys = vaultKeys,
                     resolveApp = { fav ->
                         val serial = fav.userHandleString.toLongOrNull() ?: 0L
                         appList.firstOrNull {
@@ -824,6 +837,7 @@ fun SettingsScreen(
                 EditQuickChipsSheet(
                     currentChips = homePrefs.quickChips,
                     allApps = appList,
+                    vaultKeys = vaultKeys,
                     showQuickChips = homePrefs.showQuickChips,
                     onToggleShowQuickChips = { enabled ->
                         scope.launch { prefsRepository.setShowQuickChips(enabled) }
@@ -869,18 +883,48 @@ fun SettingsScreen(
                     onRemove = viewModel::removeHomeWidget,
                     onAddWidget = { item -> widgetController?.addWidget(item) },
                     onDismiss = { showEditWidgets = false },
+                    vaultKeys = vaultKeys,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
     }
 
-    if (showHiddenApps) {
-        HiddenAppsSheet(
+    if (showVaultAddPicker) {
+        VaultAddPickerSheet(
             iconPackPackage = homePrefs.iconPackPackage,
-            hiddenApps = hiddenApps,
-            onShowApp = { app -> scope.launch { prefsRepository.setAppHidden(app.appKey, false) } },
-            onDismiss = { showHiddenApps = false },
+            candidates = appList.filterNot { it.isPrivateSpace }.sorted(),
+            onAdd = { app ->
+                showVaultAddPicker = false
+                pendingVaultAdd = app
+            },
+            onDismiss = { showVaultAddPicker = false },
+        )
+    }
+
+    val vaultAddApp = pendingVaultAdd
+    if (vaultAddApp != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingVaultAdd = null },
+            title = {
+                androidx.compose.material3.Text(
+                    stringResource(R.string.vault_confirm_title, vaultAddApp.appLabel),
+                )
+            },
+            text = { androidx.compose.material3.Text(stringResource(R.string.vault_confirm_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        scope.launch { prefsRepository.setAppHidden(vaultAddApp.appKey, true) }
+                        pendingVaultAdd = null
+                    },
+                ) { androidx.compose.material3.Text(stringResource(R.string.hide_from_drawer)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingVaultAdd = null }) {
+                    androidx.compose.material3.Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 

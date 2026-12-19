@@ -45,17 +45,19 @@ class LauncherBackupRepository @Inject constructor(
     suspend fun export(uri: Uri, includeTodos: Boolean): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val profiles = appRepository.profileSerials()
+            val snapshot = prefsRepository.snapshot()
             val backup = LauncherBackup(
                 appVersion = runCatching {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName
                 }.getOrNull(),
                 language = AppLocale.selectedTag(context),
-                settings = exportSettings(prefsRepository.snapshot(), profiles),
+                settings = exportSettings(snapshot, profiles),
                 home = exportHome(
                     favorites = favoriteDao.getAllFavoritesOnce(),
                     folders = folderDao.getAllFoldersOnce(),
                     folderApps = folderDao.getAllFolderAppsOnce(),
                     profiles = profiles,
+                    vaultKeys = snapshot[PrefsRepository.HIDDEN_APP_KEYS].orEmpty(),
                 ),
                 todos = if (includeTodos) exportTodos(todoTaskDao.getAllOnce()) else null,
             )

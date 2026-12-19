@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **App Vault (Stealth Vault V1)**: Hidden apps became the vault (`Settings → Privacy`). Vault apps are invisible everywhere in the launcher — drawer, search (exact-name reveal removed), suggestions, favorites, folders (contents, counts, previews), pinned shortcuts, quick chips, badges, inline notifications, Notification Hub, widgets and pickers — while their stored places are kept and reappear on removal. Previously hidden apps migrated automatically. Backups (manual and automatic) never contain the vault list or any reference to vault apps; old backups that still list hidden apps restore them into the vault, and restoring a new backup leaves the current vault untouched. Honest limit shown in Settings: vault apps stay visible in Android Settings; only Private Space isolates at system level.
+
 - **Alphabet Scroll on Both Sides** (#28): Added `Settings → Alphabet scroll on both sides` to keep A–Z edge scrolling active on both the left and right edges simultaneously so either thumb can open and scrub the app list; scrubbing shows and clears padding on the side being used, while single-hand settings and backups preserve the toggle state.
 - **Favorites Display Mode** (#27): Replaced the **Show app names** toggle under `Settings → Favorites` with a 3-option **Favorites display mode** selector (**Default**, **Icons only**, **Names only**), migrating existing preferences cleanly and including the setting in backups.
 

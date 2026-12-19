@@ -24,6 +24,11 @@ internal enum class SettingsCategory(
         subtitleRes = R.string.settings_category_navigation_search_desc,
         iconRes = R.drawable.ic_search,
     ),
+    PRIVACY(
+        titleRes = R.string.settings_category_privacy,
+        subtitleRes = R.string.settings_category_privacy_desc,
+        iconRes = R.drawable.ic_lock,
+    ),
     SYSTEM_AND_BACKUP(
         titleRes = R.string.settings_category_system_backup,
         subtitleRes = R.string.settings_category_system_backup_desc,
@@ -39,6 +44,7 @@ internal fun SettingsCategory.needsAttention(
     SettingsCategory.HOME -> notifAccessMissing
     SettingsCategory.NAVIGATION_AND_SEARCH -> accessibilityMissing || contactsPermissionMissing
     SettingsCategory.APPEARANCE,
+    SettingsCategory.PRIVACY,
     SettingsCategory.SYSTEM_AND_BACKUP,
     -> false
 }

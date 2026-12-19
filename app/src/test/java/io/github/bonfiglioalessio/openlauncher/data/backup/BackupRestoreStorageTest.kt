@@ -42,7 +42,7 @@ class BackupRestoreStorageTest {
     }
 
     @Test
-    fun `restoring settings resets what the backup lacks and leaves widgets alone`() =
+    fun `restoring settings resets what the backup lacks and leaves widgets and vault alone`() =
         runTest(UnconfinedTestDispatcher()) {
             val file = tempFolder.newFile("prefs_${System.nanoTime()}.preferences_pb")
             val repo = PrefsRepository(
@@ -60,7 +60,8 @@ class BackupRestoreStorageTest {
             assertEquals(false, prefs.leftHandMode)
             assertEquals(0, prefs.wallpaperDimPercent)
             assertEquals(1.2f, prefs.textSizeScale, 0.001f)
-            assertTrue(repo.hiddenAppKeys.first().isEmpty())
+            // New backups carry no vault list, so restore must not clear the vault.
+            assertEquals(setOf("com.old.app|0"), repo.hiddenAppKeys.first())
             assertEquals(listOf(widget), prefs.homeWidgets)
         }
 

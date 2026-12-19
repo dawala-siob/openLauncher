@@ -66,6 +66,8 @@ fun EditQuickChipsSheet(
     modifier: Modifier = Modifier,
     showQuickChips: Boolean? = null,
     onToggleShowQuickChips: ((Boolean) -> Unit)? = null,
+    /** Vault app chips stay stored (data preserved) but are never shown in the editor. */
+    vaultKeys: Set<String> = emptySet(),
 ) {
     val chipsEnabled = showQuickChips != false
     val editList = remember(currentChips) { currentChips.toMutableStateList() }
@@ -88,12 +90,19 @@ fun EditQuickChipsSheet(
             .toList()
     }
 
+    val visibleChips = editList.withIndex().filter { (_, chip) ->
+        chip !is QuickChip.App || chip.appKey !in vaultKeys
+    }
     val listState = rememberLazyListState()
     val dragDropState = rememberDragDropListState(
         listState = listState,
         onMove = { from, to ->
-            if (from in editList.indices && to in editList.indices) {
-                editList.add(to, editList.removeAt(from))
+            val fromReal = visibleChips.getOrNull(from)?.index
+            val toReal = visibleChips.getOrNull(to)?.index
+            if (fromReal != null && toReal != null &&
+                fromReal in editList.indices && toReal in editList.indices
+            ) {
+                editList.add(toReal, editList.removeAt(fromReal))
             }
         },
     )
@@ -188,7 +197,7 @@ fun EditQuickChipsSheet(
         )
         Spacer(modifier = Modifier.height(6.dp))
 
-        if (editList.isEmpty()) {
+        if (visibleChips.isEmpty()) {
             Text(
                 text = stringResource(R.string.edit_chips_empty),
                 style = MaterialTheme.typography.bodyMedium,
@@ -203,9 +212,11 @@ fun EditQuickChipsSheet(
                     .heightIn(max = 200.dp),
             ) {
                 itemsIndexed(
-                    items = editList,
-                    key = { _, item -> item.storageKey },
-                ) { index, chip ->
+                    items = visibleChips,
+                    key = { _, indexed -> indexed.value.storageKey },
+                ) { index, indexed ->
+                    val chip = indexed.value
+                    val realIndex = indexed.index
                     val isDragging = dragDropState.draggingItemIndex == index
                     Row(
                         modifier = Modifier
@@ -248,7 +259,7 @@ fun EditQuickChipsSheet(
                                     Spacer(modifier = Modifier.width(12.dp))
                                 }
                                 Text(
-                                    text = resolved?.appLabel ?: chip.appKey.substringBefore('|'),
+                                    text = resolved?.appLabel ?: stringResource(R.string.app_not_found),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = SheetInk,
                                     maxLines = 1,
@@ -258,7 +269,7 @@ fun EditQuickChipsSheet(
                             }
                         }
                         IconButton(
-                            onClick = { editList.removeAt(index) },
+                            onClick = { editList.removeAt(realIndex) },
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(

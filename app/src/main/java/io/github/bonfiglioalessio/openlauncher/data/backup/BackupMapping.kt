@@ -58,7 +58,9 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     }
 } + listOf(
     PrefsRepository.SHOW_GEMINI_BAR,
-    PrefsRepository.HIDDEN_APP_KEYS,
+    // HIDDEN_APP_KEYS is deliberately absent: new backups carry no vault list, so a
+    // restore must not clear the current vault. A legacy backup that still lists
+    // hidden apps overwrites it via RestorePlan.prefValues instead.
     PrefsRepository.CUSTOM_APP_LABELS,
     PrefsRepository.CUSTOM_APP_ICONS,
     PrefsRepository.QUICK_CHIPS_RAW,
@@ -84,11 +86,24 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         choices[PrefsRepository.BOTTOM_BAR_MODE.name] = BottomBarMode.GEMINI.id
     }
 
+    // Vault apps leave no trace in an export: no membership list and no references
+    // (labels, icons, chips, swipe targets, muted packages) that would reveal them.
+    val vaultKeys = prefs[PrefsRepository.HIDDEN_APP_KEYS].orEmpty()
+    val vaultPackages = vaultKeys.mapTo(HashSet()) { it.substringBeforeLast('|') }
+    // A vault icon pack would reveal itself through the choice value.
+    if (choices[PrefsRepository.ICON_PACK_PACKAGE.name] in vaultPackages) {
+        choices.remove(PrefsRepository.ICON_PACK_PACKAGE.name)
+    }
+
     val quickChips = prefs[PrefsRepository.QUICK_CHIPS_RAW]?.let { raw ->
         parseQuickChips(raw).mapNotNull { chip ->
             when (chip) {
                 is QuickChip.Action -> chip.storageKey
-                is QuickChip.App -> profiles.toPortable(chip.appKey)?.let { CHIP_APP_PREFIX + it.encode() }
+                is QuickChip.App -> if (chip.appKey in vaultKeys) {
+                    null
+                } else {
+                    profiles.toPortable(chip.appKey)?.let { CHIP_APP_PREFIX + it.encode() }
+                }
             }
         }
     }
@@ -97,29 +112,35 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         flags = flags,
         numbers = numbers,
         choices = choices,
-        hiddenApps = prefs[PrefsRepository.HIDDEN_APP_KEYS].orEmpty()
-            .mapNotNull(profiles::toPortable)
-            .distinct(),
+        hiddenApps = emptyList(),
         customLabels = decodeCustomAppLabels(prefs[PrefsRepository.CUSTOM_APP_LABELS].orEmpty())
+            .filterKeys { it !in vaultKeys }
             .mapNotNull { (appKey, label) -> profiles.toPortable(appKey)?.let { it to label } }
             .toMap(),
         customIcons = decodeAppKeyValues(prefs[PrefsRepository.CUSTOM_APP_ICONS].orEmpty())
+            .filterKeys { it !in vaultKeys }
             .filterValues { AppIconOverride.parse(it) != null }
             .mapNotNull { (appKey, id) -> profiles.toPortable(appKey)?.let { it to id } }
             .toMap(),
         quickChips = quickChips,
-        swipeRight = exportSwipe(prefs[PrefsRepository.SWIPE_RIGHT_ACTION], profiles),
-        swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles),
-        mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty().toList(),
+        swipeRight = exportSwipe(prefs[PrefsRepository.SWIPE_RIGHT_ACTION], profiles, vaultKeys),
+        swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles, vaultKeys),
+        mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty()
+            .filterNot { it in vaultPackages },
     )
 }
 
-private fun exportSwipe(raw: String?, profiles: ProfileSerials): String? =
+private fun exportSwipe(raw: String?, profiles: ProfileSerials, vaultKeys: Set<String>): String? =
     when (val action = HomeSwipeAction.fromStorageValue(raw)) {
         HomeSwipeAction.Default -> null
         HomeSwipeAction.None -> SWIPE_NONE
         HomeSwipeAction.AllApps -> SWIPE_ALL_APPS
-        is HomeSwipeAction.LaunchApp -> profiles.toPortable(action.appKey)?.let { SWIPE_APP_PREFIX + it.encode() }
+        // A vault swipe target exports as "off" instead of naming the app.
+        is HomeSwipeAction.LaunchApp -> if (action.appKey in vaultKeys) {
+            SWIPE_NONE
+        } else {
+            profiles.toPortable(action.appKey)?.let { SWIPE_APP_PREFIX + it.encode() }
+        }
     }
 
 /** Favorites and folders in Home order; apps of other profiles (Private Space) are left out. */
@@ -128,6 +149,8 @@ internal fun exportHome(
     folders: List<HomeFolder>,
     folderApps: List<FolderApp>,
     profiles: ProfileSerials,
+    /** Vault app keys: their favorites/folder rows are left out of the export entirely. */
+    vaultKeys: Set<String> = emptySet(),
 ): List<BackupHomeEntry> {
     val appsByFolder = folderApps.sortedBy { it.position }.groupBy { it.folderId }
     val ordered = favorites.map { Triple(it.position, 0, it as Any) } +
@@ -136,16 +159,24 @@ internal fun exportHome(
         .sortedWith(compareBy<Triple<Int, Int, Any>> { it.first }.thenBy { it.second })
         .mapNotNull { (_, _, item) ->
             when (item) {
-                is FavoriteApp -> profiles.toPortable(item.packageName, item.userHandleString)?.let { key ->
-                    BackupHomeEntry.App(BackupApp(key, item.activityClassName, item.displayName))
+                is FavoriteApp -> if (
+                    "${item.packageName}|${item.userHandleString.ifBlank { "0" }}" in vaultKeys
+                ) {
+                    null
+                } else {
+                    profiles.toPortable(item.packageName, item.userHandleString)?.let { key ->
+                        BackupHomeEntry.App(BackupApp(key, item.activityClassName, item.displayName))
+                    }
                 }
                 is HomeFolder -> BackupHomeEntry.Folder(
                     name = item.name,
-                    apps = appsByFolder[item.id].orEmpty().mapNotNull { app ->
-                        profiles.toPortable(app.packageName, app.userHandleString)?.let { key ->
-                            BackupApp(key, app.activityClassName, app.displayName)
-                        }
-                    },
+                    apps = appsByFolder[item.id].orEmpty()
+                        .filterNot { it.appKey in vaultKeys }
+                        .mapNotNull { app ->
+                            profiles.toPortable(app.packageName, app.userHandleString)?.let { key ->
+                                BackupApp(key, app.activityClassName, app.displayName)
+                            }
+                        },
                 )
                 else -> null
             }
@@ -220,6 +251,8 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     values[PrefsRepository.SHOW_GEMINI_BAR] =
         values[PrefsRepository.BOTTOM_BAR_MODE] == BottomBarMode.GEMINI.id
 
+    // Legacy backups only: a file that still lists hidden apps restores them into the
+    // vault. New backups have no list, and then the current vault is left untouched.
     val hidden = s.hiddenApps.mapNotNullTo(HashSet()) { key -> resolve(key)?.appKey }
     if (hidden.isNotEmpty()) values[PrefsRepository.HIDDEN_APP_KEYS] = hidden
 

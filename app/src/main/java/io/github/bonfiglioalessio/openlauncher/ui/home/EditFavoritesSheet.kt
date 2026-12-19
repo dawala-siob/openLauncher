@@ -71,6 +71,8 @@ fun EditFavoritesSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     shortcuts: List<HomeShortcut> = emptyList(),
+    /** Vault apps stay in the draft (data preserved) but are never shown or counted. */
+    vaultKeys: Set<String> = emptySet(),
 ) {
     var draft by remember {
         mutableStateOf(HomeEditDraft.fromStored(favorites, folders, folderAppsByFolderId, shortcuts))
@@ -109,6 +111,7 @@ fun EditFavoritesSheet(
                     initialName = "",
                     initialApps = emptyList(),
                     allApps = allApps,
+                    vaultKeys = vaultKeys,
                     onSave = { name, apps ->
                         draft = draft.createDraftFolder(
                             name = name,
@@ -135,6 +138,7 @@ fun EditFavoritesSheet(
                     initialName = targetFolder?.name.orEmpty(),
                     initialApps = targetApps,
                     allApps = allApps,
+                    vaultKeys = vaultKeys,
                     onSave = { name, apps ->
                         draft = draft.updateDraftFolder(
                             folderId = mode.folderId,
@@ -164,17 +168,35 @@ fun EditFavoritesSheet(
             }
 
             EditFavoritesSheetMode.Overview -> {
+                // Vault favorites/shortcuts stay in the draft untouched but are not shown;
+                // visible row indices are mapped back to draft indices for drag/remove.
+                val visibleEntries = draft.entries.withIndex().filter { (_, entry) ->
+                    when (entry) {
+                        is HomeEditEntry.App ->
+                            "${entry.favorite.packageName}|${entry.favorite.userHandleString.ifBlank { "0" }}" !in vaultKeys
+                        is HomeEditEntry.Shortcut -> entry.shortcut.appKey !in vaultKeys
+                        is HomeEditEntry.Folder -> true
+                    }
+                }
                 val listState = rememberLazyListState()
                 val dragDropState = rememberDragDropListState(
                     listState = listState,
                     onMove = { from, to ->
-                        draft = draft.moveEntry(from, to)
+                        val fromDraft = visibleEntries.getOrNull(from)?.index
+                        val toDraft = visibleEntries.getOrNull(to)?.index
+                        if (fromDraft != null && toDraft != null) {
+                            draft = draft.moveEntry(fromDraft, toDraft)
+                        }
                     },
                     canAcceptDrop = { index ->
-                        draft.entries.getOrNull(index) is HomeEditEntry.Folder
+                        visibleEntries.getOrNull(index)?.value is HomeEditEntry.Folder
                     },
                     onDropOnTarget = { from, target ->
-                        draft = draft.mergeAppIntoFolder(from, target)
+                        val fromDraft = visibleEntries.getOrNull(from)?.index
+                        val targetDraft = visibleEntries.getOrNull(target)?.index
+                        if (fromDraft != null && targetDraft != null) {
+                            draft = draft.mergeAppIntoFolder(fromDraft, targetDraft)
+                        }
                     },
                 )
 
@@ -245,7 +267,7 @@ fun EditFavoritesSheet(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    if (draft.entries.isEmpty()) {
+                    if (visibleEntries.isEmpty()) {
                         Text(
                             text = stringResource(R.string.edit_favorites_empty),
                             style = MaterialTheme.typography.bodyMedium,
@@ -260,9 +282,11 @@ fun EditFavoritesSheet(
                                 .heightIn(max = 360.dp),
                         ) {
                             itemsIndexed(
-                                items = draft.entries,
-                                key = { _, entry -> entry.stableKey },
-                            ) { index, entry ->
+                                items = visibleEntries,
+                                key = { _, indexed -> indexed.value.stableKey },
+                            ) { index, indexed ->
+                                val entry = indexed.value
+                                val draftIndex = indexed.index
                                 val isDragging = dragDropState.draggingItemIndex == index
                                 val isDropTarget = dragDropState.hoveredDropTargetIndex == index
                                 val rowShape = RoundedCornerShape(12.dp)
@@ -309,7 +333,7 @@ fun EditFavoritesSheet(
                                                 modifier = Modifier.weight(1f),
                                             )
                                             IconButton(
-                                                onClick = { draft = draft.removeEntry(index) },
+                                                onClick = { draft = draft.removeEntry(draftIndex) },
                                                 modifier = Modifier.size(32.dp),
                                             ) {
                                                 Icon(
@@ -378,7 +402,7 @@ fun EditFavoritesSheet(
                                                 }
                                             }
                                             IconButton(
-                                                onClick = { draft = draft.removeEntry(index) },
+                                                onClick = { draft = draft.removeEntry(draftIndex) },
                                                 modifier = Modifier.size(32.dp),
                                             ) {
                                                 Icon(
@@ -457,8 +481,8 @@ fun EditFavoritesSheet(
                                                     } else {
                                                         pluralStringResource(
                                                             R.plurals.folder_apps_count,
-                                                            rawFolderApps.size,
-                                                            rawFolderApps.size,
+                                                            rawFolderApps.count { it.appKey !in vaultKeys },
+                                                            rawFolderApps.count { it.appKey !in vaultKeys },
                                                         )
                                                     },
                                                     style = MaterialTheme.typography.labelSmall,
@@ -481,7 +505,7 @@ fun EditFavoritesSheet(
                                                 )
                                             }
                                             IconButton(
-                                                onClick = { draft = draft.removeEntry(index) },
+                                                onClick = { draft = draft.removeEntry(draftIndex) },
                                                 modifier = Modifier.size(32.dp),
                                             ) {
                                                 Icon(

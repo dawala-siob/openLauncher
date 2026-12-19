@@ -417,7 +417,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `hidden apps leave the drawer and suggestions, surface only on full-name search, favorites keep them`() = runTest {
+    fun `vault apps leave drawer, suggestions, favorites and even exact-name search, then reappear`() = runTest {
         val spotify = app("Spotify", "com.spotify", serial = 0L)
         val gmail = app("Gmail", "com.gmail", serial = 0L)
         appListFlow.value = listOf(gmail, spotify)
@@ -427,7 +427,8 @@ class HomeViewModelTest {
 
         assertEquals(setOf("com.spotify|0"), viewModel.hiddenAppKeys.value)
         assertEquals(null, viewModel.appIndex.value.appsBySection['S'])
-        assertEquals(listOf("com.spotify"), viewModel.resolvedFavorites.value.map { it.packageName })
+        assertTrue(viewModel.resolvedFavorites.value.isEmpty())
+        assertTrue(viewModel.allApps.value.none { it.packageName == "com.spotify" })
         historyFlow.value = listOf(
             SearchHistoryEntry("com.spotify|0", "com.spotify", null, "0", searchCount = 9, lastSearchedAt = 9000L),
             SearchHistoryEntry("com.gmail|0", "com.gmail", null, "0", searchCount = 1, lastSearchedAt = 100L),
@@ -438,12 +439,15 @@ class HomeViewModelTest {
         assertEquals(listOf(gmail), viewModel.filteredApps.first { it.isNotEmpty() })
         viewModel.updateSearchQuery("spot")
         assertTrue(viewModel.filteredApps.first { it.isEmpty() }.isEmpty())
+        // Exact full-name search must not reveal a vault app either.
         viewModel.updateSearchQuery(" Spotify ")
-        assertEquals(listOf(spotify), viewModel.filteredApps.first { it.isNotEmpty() })
+        assertTrue(viewModel.filteredApps.first { it.isEmpty() }.isEmpty())
         viewModel.updateSearchQuery("i")
 
         viewModel.setAppHidden(spotify, hidden = false)
         assertEquals(listOf(spotify), viewModel.appIndex.value.appsBySection['S'])
+        // The stored favorite was kept while vaulted and resolves again.
+        assertEquals(listOf("com.spotify"), viewModel.resolvedFavorites.value.map { it.packageName })
         assertEquals(listOf(gmail, spotify), viewModel.filteredApps.first { it.size == 2 })
     }
 

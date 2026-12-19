@@ -89,6 +89,10 @@ data class BackupSettingValues(
     val flags: Map<String, Boolean> = emptyMap(),
     val numbers: Map<String, Int> = emptyMap(),
     val choices: Map<String, String> = emptyMap(),
+    /**
+     * Vault apps decoded from a legacy backup file. New exports never write this list
+     * (see [encodeLauncherBackup]); it only exists so old backups still restore.
+     */
     val hiddenApps: List<PortableAppKey> = emptyList(),
     val customLabels: Map<PortableAppKey, String> = emptyMap(),
     /** `AppIconOverride.id`s picked for apps. */
@@ -139,9 +143,8 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.flags.toSortedMap().forEach { (name, value) -> settings.put(name, value) }
     s.numbers.toSortedMap().forEach { (name, value) -> settings.put(name, value) }
     s.choices.toSortedMap().forEach { (name, value) -> settings.put(name, value) }
-    if (s.hiddenApps.isNotEmpty()) {
-        settings.put(SETTING_HIDDEN_APPS, JSONArray(s.hiddenApps.map { it.encode() }.sorted()))
-    }
+    // Vault membership is never exported: a backup file must not reveal which apps are
+    // in the vault. Legacy files that still carry "hidden_apps" are read on restore only.
     if (s.customLabels.isNotEmpty()) {
         val labels = JSONObject()
         s.customLabels.entries

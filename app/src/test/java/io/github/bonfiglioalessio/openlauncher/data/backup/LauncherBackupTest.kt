@@ -103,8 +103,11 @@ class LauncherBackupTest {
             LauncherBackup(appVersion = "1.3.0", language = "it", settings = settings, home = home, todos = null),
         )
 
-        // Private Space (serial 99) never leaves the device.
-        assertEquals(listOf(PortableAppKey("com.games.app", BackupProfile.PERSONAL)), backup.settings.hiddenApps)
+        // The vault list never leaves the device, and neither do references to vault apps
+        // (com.games.app is in the vault, so its custom icon is stripped too).
+        assertTrue(backup.settings.hiddenApps.isEmpty())
+        assertFalse(encodeLauncherBackup(backup).contains("hidden_apps"))
+        assertFalse(encodeLauncherBackup(backup).contains("com.games.app"))
         assertEquals(1, backup.home.count { it is BackupHomeEntry.App })
 
         val installed = listOf(
@@ -125,7 +128,7 @@ class LauncherBackupTest {
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])
-        assertEquals(setOf("com.games.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
+        assertFalse(PrefsRepository.HIDDEN_APP_KEYS in plan.prefValues)
         @Suppress("UNCHECKED_CAST")
         val labels = decodeCustomAppLabels(plan.prefValues[PrefsRepository.CUSTOM_APP_LABELS] as Set<String>)
         assertEquals(mapOf("com.mail.app|13" to "Work mail"), labels)
@@ -133,7 +136,7 @@ class LauncherBackupTest {
         @Suppress("UNCHECKED_CAST")
         val icons = decodeAppKeyValues(plan.prefValues[PrefsRepository.CUSTOM_APP_ICONS] as Set<String>)
         assertEquals(mapOf("com.mail.app|13" to "original"), icons)
-        assertEquals(2, backup.settings.customIcons.size)
+        assertEquals(1, backup.settings.customIcons.size)
         assertEquals("action:all_apps\napp:com.mail.app|13", plan.prefValues[PrefsRepository.QUICK_CHIPS_RAW])
         assertEquals("app:com.mail.app|0", plan.prefValues[PrefsRepository.SWIPE_RIGHT_ACTION])
         assertEquals(setOf("com.chat.app"), plan.prefValues[PrefsRepository.MUTED_HUB_PACKAGES])
@@ -308,5 +311,55 @@ class LauncherBackupTest {
             FavoritesDisplayMode.NAMES_ONLY.id,
             plan.prefValues[PrefsRepository.FAVORITES_DISPLAY_MODE],
         )
+    }
+
+    @Test
+    fun `export strips every vault reference and legacy backup restores into the vault`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.HIDDEN_APP_KEYS to setOf("com.secret.app|0"),
+            PrefsRepository.CUSTOM_APP_LABELS to encodeCustomAppLabels(
+                mapOf("com.secret.app|0" to "Diary", "com.mail.app|0" to "Mail"),
+            ),
+            PrefsRepository.QUICK_CHIPS_RAW to "action:hub\napp:com.secret.app|0\napp:com.mail.app|0",
+            PrefsRepository.SWIPE_RIGHT_ACTION to "app:com.secret.app|0",
+            PrefsRepository.MUTED_HUB_PACKAGES to setOf("com.secret.app", "com.chat.app"),
+        )
+        val settings = exportSettings(prefs, oldPhone)
+        val home = exportHome(
+            favorites = listOf(
+                FavoriteApp(0, "com.secret.app", null, "Secret", userHandleString = "0"),
+                FavoriteApp(1, "com.mail.app", null, "Mail", userHandleString = "0"),
+            ),
+            folders = listOf(HomeFolder(id = 3, name = "Stuff", position = 2)),
+            folderApps = listOf(
+                FolderApp(3, 0, "com.secret.app", null, "Secret", "0"),
+                FolderApp(3, 1, "com.mail.app", null, "Mail", "0"),
+            ),
+            profiles = oldPhone,
+            vaultKeys = setOf("com.secret.app|0"),
+        )
+        val encoded = encodeLauncherBackup(
+            LauncherBackup(appVersion = null, language = null, settings = settings, home = home, todos = null),
+        )
+        assertFalse(encoded.contains("com.secret.app"))
+        assertFalse(encoded.contains("hidden_apps"))
+        assertEquals(listOf("action:hub", "app:com.mail.app|personal"), settings.quickChips)
+        assertEquals("none", settings.swipeRight)
+        assertEquals(listOf("com.chat.app"), settings.mutedHubPackages)
+
+        // A legacy file that still lists hidden apps restores them into the vault.
+        val legacy = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                hiddenApps = listOf(PortableAppKey("com.secret.app", BackupProfile.PERSONAL)),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val plan = planRestore(legacy, target(listOf(app("com.secret.app"))))
+        assertEquals(setOf("com.secret.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
+        // Re-exporting that decoded legacy backup must not write the list back out.
+        assertFalse(encodeLauncherBackup(legacy).contains("hidden_apps"))
     }
 }

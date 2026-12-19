@@ -235,7 +235,7 @@ fun AppActionModal(
             // Private Space apps have their own lockable section and are never persisted.
             if (!app.isPrivateSpace && onToggleHidden != null) {
                 ModalActionRow(
-                    iconRes = if (isHidden) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
+                    iconRes = if (isHidden) R.drawable.ic_lock_open else R.drawable.ic_lock,
                     label = stringResource(
                         if (isHidden) R.string.show_in_drawer else R.string.hide_from_drawer
                     ),

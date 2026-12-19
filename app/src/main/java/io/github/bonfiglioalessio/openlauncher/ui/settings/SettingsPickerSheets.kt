@@ -1,8 +1,11 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,15 +17,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -42,46 +57,95 @@ import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 
 @Composable
-internal fun HiddenAppsSheet(
+internal fun VaultAddPickerSheet(
     iconPackPackage: String?,
-    hiddenApps: List<AppInfo>,
-    onShowApp: (AppInfo) -> Unit,
+    candidates: List<AppInfo>,
+    onAdd: (AppInfo) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    val normalizedQuery = remember(query) { normalizeAppLabel(query.trim()) }
+    val filtered = remember(candidates, normalizedQuery) {
+        if (normalizedQuery.isEmpty()) candidates
+        else candidates.filter { it.normalizedLabel.contains(normalizedQuery) }
+    }
     NiagaraBottomSheet(onDismiss = onDismiss) {
         CompositionLocalProvider(LocalIconPackKey provides iconPackPackage) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .padding(horizontal = 22.dp, vertical = 6.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.settings_hidden_apps),
+                    text = stringResource(R.string.settings_vault_add),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.settings_hidden_apps_desc),
+                    text = stringResource(R.string.settings_vault_add_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = SheetInk.copy(alpha = 0.62f),
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                if (hiddenApps.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.settings_hidden_apps_none),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = SheetInk.copy(alpha = 0.62f),
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SheetInk.copy(alpha = 0.08f))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.folder_search_apps_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SheetInk.copy(alpha = 0.45f),
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                        cursorBrush = SolidColor(SheetInk),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                hiddenApps.forEach { app ->
-                    HiddenAppRow(
-                        app = app,
-                        onShow = { onShowApp(app) },
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
+                ) {
+                    items(items = filtered, key = { it.appKey }) { app ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onAdd(app) }
+                                .padding(vertical = 9.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AppIcon(app = app, size = 30.dp)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = app.appLabel,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = SheetInk,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                                if (app.isWorkProfile) {
+                                    Text(
+                                        text = stringResource(R.string.work_section_title),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SheetInk.copy(alpha = 0.55f),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

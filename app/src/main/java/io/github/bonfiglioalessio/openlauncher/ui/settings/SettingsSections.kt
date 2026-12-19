@@ -19,7 +19,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,7 +41,9 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
@@ -379,7 +386,6 @@ internal fun NavigationAndSearchSettingsContent(
     swipeRightSubtitle: String,
     swipeLeftSubtitle: String,
     isAccessibilityEnabled: Boolean,
-    hiddenAppsCount: Int,
     onOpenBottomBarDialog: () -> Unit,
     onOpenSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
@@ -387,7 +393,6 @@ internal fun NavigationAndSearchSettingsContent(
     onEditSwipeLeft: () -> Unit,
     onDoubleTapToLockChange: (Boolean) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
-    onOpenHiddenApps: () -> Unit,
     onLeftHandModeChange: (Boolean) -> Unit,
     onAlphabetOnBothSidesChange: (Boolean) -> Unit,
     onShowAlphabetOnHomeChange: (Boolean) -> Unit,
@@ -455,19 +460,6 @@ internal fun NavigationAndSearchSettingsContent(
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_section_drawer))
-    SettingsAction(
-        title = stringResource(R.string.settings_hidden_apps),
-        subtitle = if (hiddenAppsCount == 0) {
-            stringResource(R.string.settings_hidden_apps_none)
-        } else {
-            pluralStringResource(
-                R.plurals.settings_hidden_apps_count,
-                hiddenAppsCount,
-                hiddenAppsCount,
-            )
-        },
-        onClick = onOpenHiddenApps,
-    )
     SettingsToggle(
         title = stringResource(R.string.settings_left_hand_mode),
         subtitle = stringResource(R.string.settings_left_hand_mode_desc),
@@ -496,6 +488,97 @@ internal fun NavigationAndSearchSettingsContent(
         onValueChangeFinished = { onAlphabetPosChangeFinished(alphabetPosSlider.roundToInt()) },
         valueRange = 0f..100f,
         steps = 19,
+    )
+}
+
+@Composable
+internal fun PrivacySettingsContent(
+    vaultApps: List<AppInfo>,
+    onOpenAddPicker: () -> Unit,
+    onRemoveFromVault: (AppInfo) -> Unit,
+) {
+    SectionHeader(stringResource(R.string.settings_hidden_apps))
+    Text(
+        text = stringResource(R.string.settings_hidden_apps_desc),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.settings_vault_limit_warning),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.settings_vault_migration_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    if (vaultApps.isEmpty()) {
+        Text(
+            text = stringResource(R.string.settings_hidden_apps_none),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+        )
+    } else {
+        Text(
+            text = pluralStringResource(
+                R.plurals.settings_hidden_apps_count,
+                vaultApps.size,
+                vaultApps.size,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        vaultApps.forEach { app ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(app = app, size = 32.dp)
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = app.appLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (app.isWorkProfile) {
+                        Text(
+                            text = stringResource(R.string.work_section_title),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                        )
+                    }
+                }
+                TextButton(onClick = { onRemoveFromVault(app) }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_lock_open),
+                        contentDescription = null,
+                        modifier = Modifier.width(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.show_in_drawer),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    SettingsAction(
+        title = stringResource(R.string.settings_vault_add),
+        subtitle = stringResource(R.string.settings_vault_add_desc),
+        onClick = onOpenAddPicker,
     )
 }
 

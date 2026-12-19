@@ -35,9 +35,14 @@ import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
-import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.reconcileStoredWidgets
-import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
+import io.github.bonfiglioalessio.openlauncher.data.model.filterVaultHubNotifications
+import io.github.bonfiglioalessio.openlauncher.data.model.filterVaultNotificationPreviews
+import io.github.bonfiglioalessio.openlauncher.data.model.isInVault
+import io.github.bonfiglioalessio.openlauncher.data.model.isVaultAppKey
+import io.github.bonfiglioalessio.openlauncher.data.model.searchAppsOutsideVault
+import io.github.bonfiglioalessio.openlauncher.data.model.vaultPackages
+import io.github.bonfiglioalessio.openlauncher.data.model.visibleAppsOutsideVault
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
@@ -170,8 +175,10 @@ class HomeViewModel internal constructor(
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     /**
-     * App keys hidden by the user (Private Space apps are never included): out of the drawer and
-     * search suggestions, and searchable only by their exact full name.
+     * Vault app keys (persisted as the legacy `hidden_app_keys`, so previously hidden apps
+     * migrated into the vault). Vault apps are invisible on every normal surface, including
+     * exact-name search; only Settings > Privacy lists them. Private Space apps are never
+     * included.
      */
     val hiddenAppKeys: StateFlow<Set<String>> = prefsRepository.hiddenAppKeys
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
@@ -201,6 +208,13 @@ class HomeViewModel internal constructor(
         customAppIcons.value,
     )
 
+    /** Apps that may be shown outside the vault manager; every picker reads this. */
+    private val visibleApps: StateFlow<List<AppInfo>> = combine(
+        labeledApps,
+        hiddenAppKeys,
+    ) { apps, vault -> visibleAppsOutsideVault(apps, vault) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val appIndex: StateFlow<AppIndex> = combine(
         labeledApps,
         appRepository.privateSpaceState,
@@ -214,7 +228,7 @@ class HomeViewModel internal constructor(
 
     val resolvedFavorites: StateFlow<List<AppInfo>> = combine(
         favorites,
-        labeledApps,
+        visibleApps,
     ) { favs, apps ->
         if (favs.isEmpty() || apps.isEmpty()) return@combine emptyList()
         val appsByKey = apps.associateBy { it.appKey }
@@ -276,10 +290,10 @@ class HomeViewModel internal constructor(
         folders,
         allFolderApps,
         labeledApps,
-        combine(homeShortcuts, liveShortcuts) { rows, live -> rows to live },
-    ) { favs, folderList, fApps, apps, (shortcutRows, live) ->
+        combine(homeShortcuts, liveShortcuts, hiddenAppKeys) { rows, live, vault -> Triple(rows, live, vault) },
+    ) { favs, folderList, fApps, apps, (shortcutRows, live, vault) ->
         if (apps.isEmpty() && folderList.isEmpty()) emptyList()
-        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live)
+        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live, vaultKeys = vault)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -293,13 +307,18 @@ class HomeViewModel internal constructor(
         homePrefs.map { it.homeWidgets }.distinctUntilChanged(),
         appRepository.appList,
         _widgetRefreshTick,
-    ) { widgets, _, _ ->
+        hiddenAppKeys,
+    ) { widgets, _, _, vault ->
         val host = widgetHostManager ?: return@combine emptyList()
         if (widgets.isEmpty()) return@combine emptyList()
         val paused = appRepository.pausedProfileSerials()
         val priv = appRepository.privateProfileSerials()
         widgets.mapNotNull { stored ->
             if (stored.userSerialNumber in paused || stored.userSerialNumber in priv) {
+                return@mapNotNull null
+            }
+            // A vault app's widget stays stored but never renders on Home.
+            if (isVaultAppKey(stored.packageName, stored.userSerialNumber, vault)) {
                 return@mapNotNull null
             }
             val info = host.getAppWidgetInfo(stored.appWidgetId) ?: return@mapNotNull null
@@ -313,12 +332,23 @@ class HomeViewModel internal constructor(
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val allApps: StateFlow<List<AppInfo>> = labeledApps
+    /** Visible apps only: vault apps never reach pickers, editors or the Hub label map. */
+    val allApps: StateFlow<List<AppInfo>> = visibleApps
 
-    val mediaState: StateFlow<MediaPlaybackState?> = mediaPlaybackMonitor.playbackState
+    /** Media widget state; a vault app's playback (package-only signal) never shows. */
+    val mediaState: StateFlow<MediaPlaybackState?> = combine(
+        mediaPlaybackMonitor.playbackState,
+        hiddenAppKeys,
+    ) { state, vault ->
+        if (state != null && state.packageName in vaultPackages(vault)) null else state
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val notificationPreviews: StateFlow<Map<String, AppNotificationPreview>> =
-        NotificationPreviewStore.previews
+    /** Badges/previews with vault apps removed, so no count leaks. */
+    val notificationPreviews: StateFlow<Map<String, AppNotificationPreview>> = combine(
+        NotificationPreviewStore.previews,
+        hiddenAppKeys,
+    ) { previews, vault -> filterVaultNotificationPreviews(previews, vault) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val todoTasks: StateFlow<List<TodoTask>> = todoTaskDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -330,9 +360,11 @@ class HomeViewModel internal constructor(
     val hubNotifications: StateFlow<List<HubNotificationItem>> = combine(
         NotificationPreviewStore.hubItems,
         homePrefs,
-    ) { items, prefs ->
-        if (prefs.mutedHubPackages.isEmpty()) items
-        else items.filterNot { it.packageName in prefs.mutedHubPackages }
+        hiddenAppKeys,
+    ) { items, prefs, vault ->
+        val visible = filterVaultHubNotifications(items, vault)
+        if (prefs.mutedHubPackages.isEmpty()) visible
+        else visible.filterNot { it.packageName in prefs.mutedHubPackages }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Readable notifications per `appKey`, newest first, for the inline lists under app rows. Muted apps are left out. */
@@ -342,7 +374,7 @@ class HomeViewModel internal constructor(
 
     val resolvedQuickChips: StateFlow<List<ResolvedQuickChip>> = combine(
         homePrefs,
-        labeledApps,
+        visibleApps,
     ) { prefs, apps ->
         val appsByKey = if (apps.isEmpty()) emptyMap() else apps.associateBy { it.appKey }
         prefs.quickChips.mapNotNull { chip ->
@@ -397,50 +429,13 @@ class HomeViewModel internal constructor(
         _searchQuery,
         labeledApps,
         hiddenAppKeys,
-    ) { query, apps, hidden ->
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return@combine emptyList()
-        val normalized = normalizeAppLabel(trimmed)
-        apps.mapNotNull { app ->
-            // A renamed app is still found by its original name.
-            val systemNormalized = if (app.hasCustomLabel) normalizeAppLabel(app.systemLabel) else null
-            // Hidden apps only surface on an exact full-name match ("chrome", not "chr").
-            if (app.appKey in hidden && app.normalizedLabel != normalized && systemNormalized != normalized) {
-                return@mapNotNull null
-            }
-            val score = maxOf(
-                scoreAppSearchMatch(
-                    appLabel = app.appLabel,
-                    normalizedLabel = app.normalizedLabel,
-                    rawQuery = trimmed,
-                    normalizedQuery = normalized,
-                ),
-                if (systemNormalized == null) {
-                    0
-                } else {
-                    scoreAppSearchMatch(
-                        appLabel = app.systemLabel,
-                        normalizedLabel = systemNormalized,
-                        rawQuery = trimmed,
-                        normalizedQuery = normalized,
-                    )
-                },
-            )
-            if (score > 0) score to app else null
-        }
-            .sortedWith(
-                compareByDescending<Pair<Int, AppInfo>> { it.first }
-                    .thenBy { it.second.isProfilePaused }
-                    .thenBy { it.second }
-            )
-            .map { it.second }
-    }
+    ) { query, apps, vault -> searchAppsOutsideVault(apps, query, vault) }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Shortcuts Search can match. Read only while Search is open (one query per profile), and again
-     * when an app changes its shortcuts; hidden apps' shortcuts are left out.
+     * when an app changes its shortcuts; vault apps' shortcuts are left out.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val searchableShortcuts: StateFlow<List<SearchShortcut>> = _uiMode
@@ -602,8 +597,8 @@ class HomeViewModel internal constructor(
     }
 
     fun toggleFavorite(app: AppInfo) {
-        // Private Space apps are never persisted to disk.
-        if (app.isPrivateSpace) return
+        // Private Space apps are never persisted to disk; vault apps stay untouched.
+        if (app.isPrivateSpace || app.isInVault(hiddenAppKeys.value)) return
         val repo = folderRepository
         if (repo != null) {
             viewModelScope.launch(ioDispatcher) {
@@ -635,8 +630,8 @@ class HomeViewModel internal constructor(
 
     /** Adds [shortcut] of [app] to Home, or removes it when it is already there. */
     fun toggleShortcutOnHome(app: AppInfo, shortcut: ShortcutInfo) {
-        // Private Space shortcuts are never persisted to disk.
-        if (app.isPrivateSpace) return
+        // Private Space shortcuts are never persisted to disk; vault apps stay untouched.
+        if (app.isPrivateSpace || app.isInVault(hiddenAppKeys.value)) return
         val repo = shortcutRepository ?: return
         viewModelScope.launch(ioDispatcher) {
             repo.toggleOnHome(app, shortcut)
@@ -678,6 +673,7 @@ class HomeViewModel internal constructor(
     }
 
     fun moveAppToFolder(app: AppInfo, folderId: Long) {
+        if (app.isInVault(hiddenAppKeys.value)) return
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
             repo.moveAppToFolder(app, folderId)
@@ -685,6 +681,7 @@ class HomeViewModel internal constructor(
     }
 
     fun toggleAppInFolder(app: AppInfo, folderId: Long) {
+        if (app.isInVault(hiddenAppKeys.value)) return
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
             repo.toggleAppInFolder(app, folderId)
@@ -773,8 +770,8 @@ class HomeViewModel internal constructor(
     }
 
     fun recordSearchLaunch(app: AppInfo) {
-        // Private Space apps are never persisted to disk.
-        if (app.isPrivateSpace) return
+        // Private Space apps are never persisted to disk; vault launches are never recorded.
+        if (app.isPrivateSpace || app.isInVault(hiddenAppKeys.value)) return
         viewModelScope.launch(ioDispatcher) {
             searchHistoryDao.recordLaunch(
                 appKey = app.appKey,
@@ -787,7 +784,7 @@ class HomeViewModel internal constructor(
     }
 
     fun resolveApp(favorite: FavoriteApp): AppInfo? {
-        val apps = currentApps()
+        val apps = visibleAppsOutsideVault(currentApps(), hiddenAppKeys.value)
         val favKey = normalizedFavoriteKey(favorite)
         return apps.firstOrNull { it.appKey == favKey }
             ?: if (favorite.userHandleString.isBlank() || favorite.userHandleString == "0") {
@@ -798,8 +795,8 @@ class HomeViewModel internal constructor(
     }
 
     fun resolveAppByKey(appKey: String): AppInfo? {
-        if (appKey.isBlank()) return null
-        val apps = currentApps()
+        if (appKey.isBlank() || appKey in hiddenAppKeys.value) return null
+        val apps = visibleAppsOutsideVault(currentApps(), hiddenAppKeys.value)
         apps.firstOrNull { it.appKey == appKey }?.let { return it }
         val parts = appKey.split('|', limit = 2)
         val pkg = parts.firstOrNull().orEmpty()
@@ -975,10 +972,11 @@ class HomeViewModel internal constructor(
 
     suspend fun loadWidgetProviders(): List<WidgetProviderItem> = withContext(ioDispatcher) {
         val host = widgetHostManager ?: return@withContext emptyList()
+        val vault = hiddenAppKeys.value
         host.loadInstalledProviders(
             privateProfileSerials = appRepository.privateProfileSerials(),
             pausedProfileSerials = appRepository.pausedProfileSerials(),
-        )
+        ).filterNot { isVaultAppKey(it.provider.packageName, it.userSerialNumber, vault) }
     }
 
     suspend fun loadPrivateProfileSerials(): Set<Long> = withContext(ioDispatcher) {

@@ -1048,13 +1048,19 @@ fun HomeScreen(
                         }
                     }
 
+                    // The Gemini entry points disappear while the Gemini app is in the vault.
+                    val geminiInVault = hiddenAppKeys.any {
+                        it.substringBeforeLast('|') == "com.google.android.apps.bard"
+                    }
                     when (bottomBarMode) {
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
-                            onVoiceClick = { context.openGeminiVoice() },
+                            onVoiceClick = if (geminiInVault) null else {
+                                { context.openGeminiVoice() }
+                            },
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                        BottomBarMode.GEMINI -> GeminiBar(
+                        BottomBarMode.GEMINI -> if (!geminiInVault) GeminiBar(
                             onAskClick = { context.openGeminiText() },
                             onVoiceClick = { context.openGeminiVoice() },
                             onLiveClick = { context.openGeminiApp() },
@@ -1261,7 +1267,6 @@ fun HomeScreen(
                 AreaTextScale(homePrefs.drawerTextScale) {
                     HomeSearchLayer(
                         viewModel = viewModel,
-                        hiddenAppKeys = hiddenAppKeys,
                         webSearchEngine = webSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
                         onAppLongClick = { modals.modalApp = it },
@@ -1309,7 +1314,9 @@ fun HomeScreen(
             ) {
                 NotificationHubOverlay(
                     notifications = hubNotifications,
-                    mutedPackages = homePrefs.mutedHubPackages,
+                    mutedPackages = homePrefs.mutedHubPackages.filterNot { pkg ->
+                        hiddenAppKeys.any { it.substringBeforeLast('|') == pkg }
+                    }.toSet(),
                     allApps = allApps,
                     onOpenNotificationApp = openNotificationApp,
                     onDismissNotification = { key -> viewModel.dismissHubNotification(key) },

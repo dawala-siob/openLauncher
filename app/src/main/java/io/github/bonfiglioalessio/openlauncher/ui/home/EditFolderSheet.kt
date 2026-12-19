@@ -75,6 +75,8 @@ fun EditFolderSheet(
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Vault members stay in the folder list (data preserved) but are never shown/counted. */
+    vaultKeys: Set<String> = emptySet(),
 ) {
     var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
     val folderAppsList = remember { initialApps.toMutableStateList() }
@@ -100,12 +102,18 @@ fun EditFolderSheet(
         modifier = modifier,
     ) { isPicker ->
         if (!isPicker) {
+            val visibleFolderApps = folderAppsList.withIndex()
+                .filter { (_, item) -> item.appKey !in vaultKeys }
             val listState = rememberLazyListState()
             val dragDropState = rememberDragDropListState(
                 listState = listState,
                 onMove = { from, to ->
-                    if (from in folderAppsList.indices && to in folderAppsList.indices) {
-                        folderAppsList.add(to, folderAppsList.removeAt(from))
+                    val fromReal = visibleFolderApps.getOrNull(from)?.index
+                    val toReal = visibleFolderApps.getOrNull(to)?.index
+                    if (fromReal != null && toReal != null &&
+                        fromReal in folderAppsList.indices && toReal in folderAppsList.indices
+                    ) {
+                        folderAppsList.add(toReal, folderAppsList.removeAt(fromReal))
                     }
                 },
             )
@@ -184,7 +192,7 @@ fun EditFolderSheet(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                if (folderAppsList.isEmpty()) {
+                if (visibleFolderApps.isEmpty()) {
                     Text(
                         text = stringResource(R.string.folder_empty_hint),
                         style = MaterialTheme.typography.bodyMedium,
@@ -199,9 +207,10 @@ fun EditFolderSheet(
                             .heightIn(max = 280.dp),
                     ) {
                         itemsIndexed(
-                            items = folderAppsList,
-                            key = { _, item -> item.appKey },
-                        ) { index, item ->
+                            items = visibleFolderApps,
+                            key = { _, indexed -> indexed.value.appKey },
+                        ) { index, indexed ->
+                            val item = indexed.value
                             val isDragging = dragDropState.draggingItemIndex == index
                             val resolved = appsByKey[item.appKey]
                             val rowShape = RoundedCornerShape(12.dp)

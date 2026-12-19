@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -48,6 +49,7 @@ class HomeShortcutRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val homeFolderRepository: HomeFolderRepository,
     private val appRepository: AppRepository,
+    private val prefsRepository: PrefsRepository,
 ) {
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
@@ -224,6 +226,10 @@ class HomeShortcutRepository @Inject constructor(
         if (serial < 0L) return@withContext PinShortcutResult.FAILED
         // Private Space data is never persisted.
         if (serial in appRepository.privateProfileSerials()) return@withContext PinShortcutResult.PRIVATE_SPACE
+        // A vault app cannot pin a shortcut onto Home (it would be invisible anyway).
+        if ("${info.`package`}|$serial" in prefsRepository.hiddenAppKeys.first()) {
+            return@withContext PinShortcutResult.FAILED
+        }
         pinSyncMutex.withLock {
             // Store the row before accepting, so a pinned-set sync never sees the new pin without it.
             val added = homeFolderRepository.addHomeShortcut(

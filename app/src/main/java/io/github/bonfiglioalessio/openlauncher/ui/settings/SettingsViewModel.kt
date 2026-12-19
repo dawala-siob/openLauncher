@@ -15,6 +15,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
+import io.github.bonfiglioalessio.openlauncher.data.model.isVaultAppKey
+import io.github.bonfiglioalessio.openlauncher.data.model.visibleAppsOutsideVault
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -94,6 +96,17 @@ class SettingsViewModel internal constructor(
         applyCustomAppIcons(applyCustomAppLabels(raw, labels), icons)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Vault membership (legacy `hidden_app_keys`); only the Privacy manager may list these. */
+    val vaultKeys: StateFlow<Set<String>> = prefsRepository.hiddenAppKeys
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Apps for every Settings picker/editor: vault apps are never offered. */
+    val visibleAppList: StateFlow<List<AppInfo>> = combine(
+        appList,
+        vaultKeys,
+    ) { apps, vault -> visibleAppsOutsideVault(apps, vault) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val hiddenApps: StateFlow<List<AppInfo>> = combine(
         appList,
         prefsRepository.hiddenAppKeys,
@@ -150,10 +163,11 @@ class SettingsViewModel internal constructor(
         withContext(ioDispatcher) {
             val priv = appRepository.privateProfileSerials()
             val paused = appRepository.pausedProfileSerials()
+            val vault = vaultKeys.value
             priv to widgetHostManager.loadInstalledProviders(
                 privateProfileSerials = priv,
                 pausedProfileSerials = paused,
-            )
+            ).filterNot { isVaultAppKey(it.provider.packageName, it.userSerialNumber, vault) }
         }
 
     fun reorderHomeWidgets(reordered: List<StoredHomeWidget>) {
@@ -172,6 +186,7 @@ class SettingsViewModel internal constructor(
     suspend fun refreshAppsAndClearIconCache(): Int = withContext(ioDispatcher) {
         AppIconCache.clear()
         appRepository.refreshApps()
-        appRepository.appList.value.size
+        // Count only visible apps so the toast never hints at vault contents.
+        visibleAppsOutsideVault(appRepository.appList.value, vaultKeys.value).size
     }
 }

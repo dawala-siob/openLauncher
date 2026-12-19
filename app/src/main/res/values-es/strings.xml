@@ -92,8 +92,6 @@
     <string name="rail_a11y_jump_launcher">Ir a las opciones del launcher</string>
     <string name="work_section_title">Trabajo</string>
     <string name="work_paused_label">Trabajo · En pausa</string>
-    <string name="hide_from_drawer">Ocultar del cajón</string>
-    <string name="show_in_drawer">Mostrar en el cajón</string>
     <string name="rename_app">Cambiar nombre</string>
     <string name="rename_app_title">Cambiar nombre de la app</string>
     <string name="rename_app_original">Nombre original: %1$s</string>
@@ -105,16 +103,7 @@
     <string name="change_icon_original">Icono original de la app</string>
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Buscar iconos</string>
-    <string name="hidden_app_label">Oculta</string>
     <string name="settings_section_drawer">Lista de apps y alfabeto</string>
-    <string name="settings_hidden_apps">Apps ocultas</string>
-    <string name="settings_hidden_apps_none">Ninguna. Mantén pulsada una app para ocultarla</string>
-    <plurals name="settings_hidden_apps_count">
-        <item quantity="one">%1$d app oculta del cajón</item>
-        <item quantity="many">%1$d apps ocultas del cajón</item>
-        <item quantity="other">%1$d apps ocultas del cajón</item>
-    </plurals>
-    <string name="settings_hidden_apps_desc">Las apps ocultas no aparecen en el cajón ni en las instalaciones recientes. Para abrir una, busca su nombre completo. Los favoritos fijados siguen en Inicio. Toca una para volver a mostrarla.</string>
     <string name="private_section_title">Privado</string>
     <string name="private_unlock">Desbloquear espacio privado</string>
     <string name="private_lock">Bloquear espacio privado</string>
@@ -406,7 +395,6 @@
     <string name="settings_backup_export_desc">Guarda los ajustes, el inicio y las carpetas en un archivo</string>
     <string name="settings_backup_import">Importar configuración</string>
     <string name="settings_backup_import_desc">Restaura un archivo exportado desde Siobi Launcher</string>
-    <string name="backup_export_body">El archivo incluye ajustes, apps ocultas, nombres e iconos de apps, favoritos y carpetas. No incluye widgets, la fuente del reloj importada ni el historial de búsqueda.</string>
     <string name="backup_export_include_todos">Incluir tareas</string>
     <string name="backup_export_choose_file">Elegir archivo</string>
     <string name="backup_export_done">Configuración exportada</string>
@@ -415,7 +403,6 @@
     <string name="backup_import_newer">Esta copia viene de una versión más reciente de Siobi Launcher. Actualiza primero la app.</string>
     <string name="backup_import_read_failed">No se pudo leer el archivo</string>
     <string name="backup_restore_title">¿Reemplazar la configuración actual?</string>
-    <string name="backup_restore_body">Los ajustes, las apps ocultas, los nombres e iconos de apps, los favoritos y las carpetas se reemplazarán por los del archivo. Las apps no instaladas se omiten y los widgets se mantienen.</string>
     <string name="backup_restore_todos_note">También se reemplazarán tus tareas.</string>
     <string name="backup_restore_confirm">Reemplazar</string>
     <string name="backup_restore_done">Configuración restaurada</string>
@@ -444,7 +431,6 @@
     <string name="settings_category_system_backup">Sistema y copia</string>
     <string name="settings_category_appearance_desc">Tema, iconos, reloj, tamaño de texto, pantalla</string>
     <string name="settings_category_home_desc">Favoritos, widgets, chips rápidos, multimedia, notificaciones</string>
-    <string name="settings_category_navigation_search_desc">Búsqueda, gestos, apps ocultas, barra alfabética</string>
     <string name="settings_category_system_backup_desc">Exportar, importar, actualizar apps, launcher predeterminado, idioma</string>
     <string name="settings_subsection_style">Estilo</string>
     <string name="settings_clock_title">Reloj</string>

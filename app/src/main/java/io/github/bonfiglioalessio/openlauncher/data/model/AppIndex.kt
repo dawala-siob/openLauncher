@@ -43,9 +43,9 @@ data class AppIndex(
  * Work Profile apps are isolated into a dedicated Work section at the bottom of the drawer,
  * followed by the Private Space section (header only while locked, omitted entirely when the
  * system hides the Private Space entry point while locked). Private Space apps never appear in
- * the A–Z sections or in recent installs. Apps whose [AppInfo.appKey] is in [hiddenAppKeys] are
- * left out of every drawer row and of recent installs (search filters them separately); Private Space
- * apps cannot be hidden since that preference is persisted.
+ * the A–Z sections or in recent installs. Vault apps ([hiddenAppKeys], the legacy persisted
+ * key) are left out of every drawer row and of recent installs; Private Space apps cannot
+ * be vault members since that preference is persisted.
  */
 fun buildAppIndex(
     apps: List<AppInfo>,

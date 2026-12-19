@@ -92,8 +92,8 @@
     <string name="rail_a11y_jump_launcher">Ke opsi launcher</string>
     <string name="work_section_title">Kerja</string>
     <string name="work_paused_label">Kerja · Dijeda</string>
-    <string name="hide_from_drawer">Sembunyikan dari laci</string>
-    <string name="show_in_drawer">Tampilkan di laci</string>
+    <string name="hide_from_drawer">Masukkan ke brankas</string>
+    <string name="show_in_drawer">Keluarkan dari brankas</string>
     <string name="rename_app">Ganti nama</string>
     <string name="rename_app_title">Ganti nama aplikasi</string>
     <string name="rename_app_original">Nama asli: %1$s</string>
@@ -105,15 +105,24 @@
     <string name="change_icon_original">Ikon asli aplikasi</string>
     <string name="change_icon_outline">Garis luar</string>
     <string name="change_icon_search_hint">Cari ikon</string>
-    <string name="hidden_app_label">Tersembunyi</string>
+    <string name="hidden_app_label">Brankas</string>
     <string name="settings_section_drawer">Daftar aplikasi &amp; Alfabet</string>
-    <string name="settings_hidden_apps">Aplikasi tersembunyi</string>
-    <string name="settings_hidden_apps_none">Tidak ada. Tekan lama aplikasi untuk menyembunyikannya</string>
+    <string name="settings_hidden_apps">Brankas aplikasi</string>
+    <string name="settings_hidden_apps_none">Belum ada aplikasi di brankas</string>
     <plurals name="settings_hidden_apps_count">
-        <item quantity="one">%1$d aplikasi disembunyikan dari laci</item>
-        <item quantity="other">%1$d aplikasi disembunyikan dari laci</item>
+        <item quantity="one">%1$d aplikasi di brankas</item>
+        <item quantity="other">%1$d aplikasi di brankas</item>
     </plurals>
-    <string name="settings_hidden_apps_desc">Aplikasi tersembunyi tidak muncul di laci atau yang baru dipasang. Untuk membukanya, cari nama lengkapnya. Favorit yang disematkan tetap di Beranda. Ketuk untuk menampilkannya lagi.</string>
+    <string name="settings_hidden_apps_desc">Aplikasi brankas tidak terlihat di mana pun di Siobi Launcher: laci, pencarian (termasuk nama persis), favorit, folder, shortcut, chip cepat, badge, notifikasi, dan widget. Favorit, tempat di folder, dan shortcut-nya tetap disimpan dan muncul lagi bila aplikasi keluar dari brankas. Kelola brankas hanya di sini, di Pengaturan > Privasi.</string>
+    <string name="settings_category_privacy">Privasi</string>
+    <string name="settings_category_privacy_desc">Brankas aplikasi</string>
+    <string name="settings_vault_limit_warning">Batas jujur: Siobi hanya menyembunyikan aplikasi brankas di dalam launcher ini. Aplikasi tetap terlihat di Pengaturan Android dan layar sistem lain, dan notifikasinya tetap masuk ke panel notifikasi sistem. Untuk isolasi tingkat sistem, gunakan Private Space Android.</string>
+    <string name="settings_vault_migration_note">Aplikasi yang Bos sembunyikan di versi lama otomatis pindah ke brankas.</string>
+    <string name="settings_vault_add">Tambah aplikasi ke brankas</string>
+    <string name="settings_vault_add_desc">Pilih aplikasi. Aplikasi itu akan hilang dari seluruh launcher, termasuk pencarian.</string>
+    <string name="vault_confirm_title">Masukkan %1$s ke brankas?</string>
+    <string name="vault_confirm_body">Aplikasi tidak akan terlihat di mana pun di Siobi Launcher, termasuk pencarian nama persis, favorit, folder, badge, dan notifikasi. Aplikasi tetap terpasang dan terlihat di Pengaturan Android. Bos bisa mengeluarkannya dari brankas nanti di Pengaturan > Privasi.</string>
+    <string name="settings_swipe_app_unavailable">Aplikasi tidak tersedia</string>
     <string name="private_section_title">Pribadi</string>
     <string name="private_unlock">Buka kunci ruang pribadi</string>
     <string name="private_lock">Kunci ruang pribadi</string>
@@ -399,7 +408,7 @@
     <string name="settings_backup_export_desc">Simpan pengaturan, Beranda, dan folder ke file</string>
     <string name="settings_backup_import">Impor pengaturan</string>
     <string name="settings_backup_import_desc">Pulihkan file hasil ekspor dari Siobi Launcher</string>
-    <string name="backup_export_body">File berisi pengaturan, aplikasi tersembunyi, nama dan ikon aplikasi, favorit, dan folder. Widget, font jam yang diimpor, dan riwayat pencarian tidak termasuk.</string>
+    <string name="backup_export_body">File berisi pengaturan, nama dan ikon aplikasi, favorit, dan folder. Brankas aplikasi tidak pernah disertakan: daftar aplikasi brankas maupun rujukan apa pun ke aplikasi itu tidak ditulis. Widget, font jam yang diimpor, dan riwayat pencarian juga tidak termasuk.</string>
     <string name="backup_export_include_todos">Sertakan tugas</string>
     <string name="backup_export_choose_file">Pilih file</string>
     <string name="backup_export_done">Pengaturan diekspor</string>
@@ -408,7 +417,7 @@
     <string name="backup_import_newer">Cadangan ini berasal dari versi Siobi Launcher yang lebih baru. Perbarui aplikasinya dulu.</string>
     <string name="backup_import_read_failed">Tidak bisa membaca file</string>
     <string name="backup_restore_title">Ganti pengaturan saat ini?</string>
-    <string name="backup_restore_body">Pengaturan, aplikasi tersembunyi, nama dan ikon aplikasi, favorit, dan folder akan diganti dengan yang ada di file. Aplikasi yang belum terpasang dilewati, dan widget tetap seperti semula.</string>
+    <string name="backup_restore_body">Pengaturan, nama dan ikon aplikasi, favorit, dan folder akan diganti dengan yang ada di file. Brankas saat ini tetap seperti semula, kecuali file adalah backup lama yang masih memuat daftar aplikasi tersembunyi; daftar itu dipulihkan ke brankas. Aplikasi yang belum terpasang dilewati, dan widget tetap seperti semula.</string>
     <string name="backup_restore_todos_note">Tugas Anda juga akan diganti.</string>
     <string name="backup_restore_confirm">Ganti</string>
     <string name="backup_restore_done">Pengaturan dipulihkan</string>
@@ -436,7 +445,7 @@
     <string name="settings_category_system_backup">Sistem &amp; Cadangan</string>
     <string name="settings_category_appearance_desc">Tema, paket ikon, jam, ukuran teks, tampilan</string>
     <string name="settings_category_home_desc">Favorit, widget, chip cepat, media, notifikasi</string>
-    <string name="settings_category_navigation_search_desc">Pencarian, gestur, aplikasi tersembunyi, rel alfabet</string>
+    <string name="settings_category_navigation_search_desc">Pencarian, gestur, rel alfabet</string>
     <string name="settings_category_system_backup_desc">Ekspor, impor, segarkan aplikasi, launcher bawaan, bahasa</string>
     <string name="settings_subsection_style">Gaya</string>
     <string name="settings_clock_title">Jam</string>
@@ -482,7 +491,7 @@
     <string name="settings_onboarding">Panduan awal</string>
     <string name="settings_onboarding_desc">Launcher default, bahasa, akses notifikasi, impor backup</string>
     <string name="settings_auto_backup">Backup otomatis mingguan</string>
-    <string name="settings_auto_backup_desc">Setiap 7 hari, menulis satu file backup (termasuk daftar tugas) ke folder pilihan Bos. Diperiksa saat launcher dibuka.</string>
+    <string name="settings_auto_backup_desc">Setiap 7 hari, menulis satu file backup (termasuk daftar tugas) ke folder pilihan Bos. Diperiksa saat launcher dibuka. Brankas aplikasi tidak pernah disertakan.</string>
     <string name="settings_auto_backup_folder">Folder backup otomatis</string>
     <string name="settings_auto_backup_folder_none">Belum dipilih</string>
     <string name="settings_auto_backup_folder_chosen">Folder sudah dipilih — ketuk untuk mengganti</string>

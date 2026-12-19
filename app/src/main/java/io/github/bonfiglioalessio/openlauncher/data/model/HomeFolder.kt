@@ -104,11 +104,17 @@ fun buildHomeEntries(
     shortcuts: List<HomeShortcut> = emptyList(),
     /** Shortcuts the system still knows, by [HomeShortcut.shortcutKey]; null when it cannot be asked. */
     liveShortcuts: Map<String, LiveShortcut>? = null,
+    /**
+     * Vault app keys: favorites, folder members and shortcuts of these apps are left out of
+     * the result (contents, counts and previews) without deleting their stored rows, so they
+     * reappear unchanged when the app leaves the vault.
+     */
+    vaultKeys: Set<String> = emptySet(),
 ): List<HomeEntry> {
     val appsByKey = HashMap<String, AppInfo>(allApps.size)
     val personalByPackage = HashMap<String, AppInfo>(allApps.size)
     for (app in allApps) {
-        if (app.isPrivateSpace || app.isProfilePaused) continue
+        if (app.isPrivateSpace || app.isProfilePaused || app.isInVault(vaultKeys)) continue
         appsByKey[app.appKey] = app
         if (app.userSerialNumber == 0L) {
             personalByPackage.putIfAbsent(app.packageName, app)
@@ -152,7 +158,7 @@ fun buildHomeEntries(
             name = folder.name,
             position = folder.position,
             apps = resolvedInFolder,
-            totalStoredCount = rawFolderApps.size,
+            totalStoredCount = rawFolderApps.count { it.appKey !in vaultKeys },
         )
     }
 
