@@ -32,6 +32,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_CARD_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_HOME_ICON_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_SCRIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeLayoutMode
+import io.github.bonfiglioalessio.openlauncher.data.model.IosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.parseIosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.IconShape
 import io.github.bonfiglioalessio.openlauncher.data.model.ListDensity
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -113,7 +116,12 @@ data class HomePrefs(
     val scrimPercent: Int = DEFAULT_SCRIM_PERCENT,
     val cardRadiusDp: Int = DEFAULT_CARD_RADIUS_DP,
     val listDensity: String = ListDensity.NORMAL.id,
-    val homeLayoutMode: String = HomeLayoutMode.LIST.id,
+    val homeLayoutMode: String = HomeLayoutMode.IOS.id,
+    /** Liquid Glass paged layout; null until migrated from favorites. */
+    val iosHomeLayout: IosHomeLayout? = null,
+    val reduceMotion: Boolean = false,
+    val performanceMode: Boolean = false,
+    val darkIcons: Boolean = false,
     val gridColumns: Int = 5,
     val homeIconSizeDp: Int = DEFAULT_HOME_ICON_DP,
     val iconShape: String = IconShape.ORIGINAL.id,
@@ -211,6 +219,12 @@ class PrefsRepository internal constructor(
         val SHOW_BADGES = booleanPreferencesKey("show_badges")
         val BUILTIN_WIDGETS_RAW = stringPreferencesKey("builtin_widgets_raw")
         val WIDGET_SIZES_RAW = stringPreferencesKey("widget_sizes_raw")
+        val IOS_HOME_LAYOUT_RAW = stringPreferencesKey("ios_home_layout_raw")
+        /** Set once the user explicitly picks a home layout, so the iOS default migration runs once. */
+        val HOME_LAYOUT_CHOSEN = booleanPreferencesKey("home_layout_chosen")
+        val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val PERFORMANCE_MODE = booleanPreferencesKey("performance_mode")
+        val DARK_ICONS = booleanPreferencesKey("dark_icons")
         /** Null until the first-run guide is finished/skipped or an existing setup is detected. */
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
@@ -309,7 +323,17 @@ class PrefsRepository internal constructor(
             scrimPercent = p[SCRIM_PERCENT]?.let(::clampScrimPercent) ?: DEFAULT_SCRIM_PERCENT,
             cardRadiusDp = p[CARD_RADIUS_DP]?.let(::clampCardRadiusDp) ?: DEFAULT_CARD_RADIUS_DP,
             listDensity = ListDensity.fromId(p[LIST_DENSITY]).id,
-            homeLayoutMode = HomeLayoutMode.fromId(p[HOME_LAYOUT_MODE]).id,
+            // I1 migration: installs that never explicitly chose a layout move to the
+            // Liquid Glass home once; picking list/grid in Settings afterwards sticks.
+            homeLayoutMode = if (p[HOME_LAYOUT_CHOSEN] == true) {
+                HomeLayoutMode.fromId(p[HOME_LAYOUT_MODE]).id
+            } else {
+                HomeLayoutMode.IOS.id
+            },
+            iosHomeLayout = parseIosHomeLayout(p[IOS_HOME_LAYOUT_RAW]),
+            reduceMotion = p[REDUCE_MOTION] ?: false,
+            performanceMode = p[PERFORMANCE_MODE] ?: false,
+            darkIcons = p[DARK_ICONS] ?: false,
             gridColumns = clampGridColumns(p[GRID_COLUMNS] ?: 5),
             homeIconSizeDp = p[HOME_ICON_SIZE_DP]?.let(::clampHomeIconDp) ?: DEFAULT_HOME_ICON_DP,
             iconShape = IconShape.fromId(p[ICON_SHAPE]).id,
@@ -604,7 +628,18 @@ class PrefsRepository internal constructor(
     suspend fun setScrimPercent(percent: Int) { dataStore.edit { it[SCRIM_PERCENT] = clampScrimPercent(percent) } }
     suspend fun setCardRadiusDp(dp: Int) { dataStore.edit { it[CARD_RADIUS_DP] = clampCardRadiusDp(dp) } }
     suspend fun setListDensity(id: String) { dataStore.edit { it[LIST_DENSITY] = ListDensity.fromId(id).id } }
-    suspend fun setHomeLayoutMode(id: String) { dataStore.edit { it[HOME_LAYOUT_MODE] = HomeLayoutMode.fromId(id).id } }
+    suspend fun setHomeLayoutMode(id: String) {
+        dataStore.edit {
+            it[HOME_LAYOUT_MODE] = HomeLayoutMode.fromId(id).id
+            it[HOME_LAYOUT_CHOSEN] = true
+        }
+    }
+    suspend fun setIosHomeLayout(layout: IosHomeLayout) {
+        dataStore.edit { it[IOS_HOME_LAYOUT_RAW] = serializeIosHomeLayout(layout) }
+    }
+    suspend fun setReduceMotion(enabled: Boolean) { dataStore.edit { it[REDUCE_MOTION] = enabled } }
+    suspend fun setPerformanceMode(enabled: Boolean) { dataStore.edit { it[PERFORMANCE_MODE] = enabled } }
+    suspend fun setDarkIcons(enabled: Boolean) { dataStore.edit { it[DARK_ICONS] = enabled } }
     suspend fun setGridColumns(columns: Int) { dataStore.edit { it[GRID_COLUMNS] = clampGridColumns(columns) } }
     suspend fun setHomeIconSizeDp(dp: Int) { dataStore.edit { it[HOME_ICON_SIZE_DP] = clampHomeIconDp(dp) } }
     suspend fun setIconShape(id: String) { dataStore.edit { it[ICON_SHAPE] = IconShape.fromId(id).id } }

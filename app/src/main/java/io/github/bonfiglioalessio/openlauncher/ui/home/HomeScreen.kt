@@ -197,6 +197,7 @@ fun HomeScreen(
     val inlineNotifications by viewModel.inlineNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
+    val iosHome by viewModel.iosHome.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
 
     val haptic = LocalHapticFeedback.current
@@ -606,6 +607,7 @@ fun HomeScreen(
 
     val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
+    val iosMode = HomeLayoutMode.fromId(homePrefs.homeLayoutMode) == HomeLayoutMode.IOS
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val homeDarkText = LocalHomeDarkText.current
     val use24hClock = remember(homePrefs.clockFormat, nowMillis, context) {
@@ -682,7 +684,7 @@ fun HomeScreen(
                                 carouselBoundsHolder.rect.contains(startOffset)
                         },
                         onDrag = { change, dragAmount ->
-                            if (triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
+                            if (iosMode || triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
                                 return@detectDragGestures
                             }
                             totalDx += dragAmount.x
@@ -723,6 +725,21 @@ fun HomeScreen(
                     }
                 },
         ) {
+            if (iosMode) {
+                CompositionLocalProvider(LocalIsHomeSurface provides true) {
+                    IosHome(
+                        state = iosHome,
+                        homePrefs = homePrefs,
+                        notificationPreviews = notificationPreviews,
+                        onLaunchApp = { launchApp(it, false) },
+                        onAppLongClick = {
+                            modals.modalFolderContextId = null
+                            modals.modalApp = it
+                        },
+                        onOpenSearch = { viewModel.openSearch() },
+                    )
+                }
+            } else {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
             val showMedia = homePrefs.showMediaWidget && mediaState != null
             val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
@@ -1191,6 +1208,7 @@ fun HomeScreen(
                     }
                 }
             }
+            }
         }
         }
 
@@ -1239,7 +1257,8 @@ fun HomeScreen(
         }
 
         // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
-        if (uiMode !is HomeUiMode.Search &&
+        if (!(iosMode && uiMode is HomeUiMode.Home) &&
+            uiMode !is HomeUiMode.Search &&
             uiMode !is HomeUiMode.RecentInstalls &&
             uiMode !is HomeUiMode.Timeline &&
             uiMode !is HomeUiMode.NotificationHub

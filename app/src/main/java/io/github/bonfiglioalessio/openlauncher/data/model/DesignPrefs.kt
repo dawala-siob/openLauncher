@@ -40,11 +40,13 @@ enum class IconShape(val id: String, val cornerPercent: Int) {
 }
 
 enum class HomeLayoutMode(val id: String) {
+    IOS("ios"),
     LIST("list"),
     GRID("grid");
 
     companion object {
-        fun fromId(id: String?): HomeLayoutMode = entries.firstOrNull { it.id == id } ?: LIST
+        /** Liquid Glass home is the default; list/grid stay as fallbacks in Settings. */
+        fun fromId(id: String?): HomeLayoutMode = entries.firstOrNull { it.id == id } ?: IOS
     }
 }
 

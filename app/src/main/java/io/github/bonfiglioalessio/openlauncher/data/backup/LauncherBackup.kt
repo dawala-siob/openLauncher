@@ -102,6 +102,13 @@ data class BackupSettingValues(
     val swipeRight: String? = null,
     val swipeLeft: String? = null,
     val mutedHubPackages: List<String> = emptyList(),
+    /**
+     * Liquid Glass layout in portable form: lines `dock:<keys>` / `page:<keys>`
+     * with PortableAppKey strings. Null when the file has none (older backup),
+     * so restore clears the stored layout and it re-migrates from favorites.
+     * Vault references are stripped on export like every other app reference.
+     */
+    val iosHomeLayout: String? = null,
 )
 
 sealed interface BackupDecodeResult {
@@ -130,6 +137,7 @@ private const val SETTING_QUICK_CHIPS = "quick_chips"
 private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
+private const val SETTING_IOS_HOME_LAYOUT = "ios_home_layout"
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
     val root = JSONObject()
@@ -164,6 +172,9 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
+    }
+    s.iosHomeLayout?.takeIf { it.isNotBlank() }?.let {
+        settings.put(SETTING_IOS_HOME_LAYOUT, it)
     }
     root.put(FIELD_SETTINGS, settings)
 
@@ -295,6 +306,9 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
             ?.filter(::isPlausiblePackageName)
             ?.distinct()
             .orEmpty(),
+        iosHomeLayout = json.optStringOrNull(SETTING_IOS_HOME_LAYOUT)
+            ?.take(100_000)
+            ?.takeIf(::isValidIosLayout),
     )
 }
 
@@ -315,6 +329,16 @@ private fun isValidSwipeValue(value: String): Boolean = when {
     value.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(value.removePrefix(SWIPE_APP_PREFIX)) != null
     else -> false
 }
+
+private fun isValidIosLayout(value: String): Boolean =
+    value.lineSequence().all { line ->
+        val trimmed = line.trim()
+        trimmed.isEmpty() || (
+            (trimmed.startsWith("dock:") || trimmed.startsWith("page:")) &&
+                trimmed.substringAfter(':').split(',')
+                    .all { it.isBlank() || PortableAppKey.decode(it.trim()) != null }
+            )
+    }
 
 private fun decodeHome(array: JSONArray?): List<BackupHomeEntry> {
     if (array == null) return emptyList()

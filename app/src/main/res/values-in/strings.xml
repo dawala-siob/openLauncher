@@ -580,4 +580,19 @@
     <string name="widget_builtin_search">Pencarian</string>
     <string name="widget_builtin_timeline">Linimasa</string>
     <string name="change_icon_initial">Inisial berwarna</string>
+    <string name="design_layout_ios">Liquid Glass</string>
+    <string name="design_reduce_motion">Kurangi Gerakan</string>
+    <string name="design_reduce_motion_desc">Animasi lebih tenang dan tanpa getaran di Home</string>
+    <string name="design_performance_mode">Mode Performa</string>
+    <string name="design_performance_mode_desc">Efek kaca lebih ringan agar geseran mulus dan baterai hemat</string>
+    <string name="design_dark_icons">Ikon gelap</string>
+    <string name="design_dark_icons_desc">Perdalam warna ikon aplikasi di Home Liquid Glass</string>
+    <string name="ios_search_pill">Cari</string>
+    <string name="ios_home_empty">Belum ada aplikasi di halaman ini. Geser ke Perpustakaan Aplikasi untuk membuka semuanya.</string>
+    <string name="app_library_title">Perpustakaan Aplikasi</string>
+    <string name="app_library_communication">Komunikasi</string>
+    <string name="app_library_productivity">Produktivitas</string>
+    <string name="app_library_entertainment">Hiburan</string>
+    <string name="app_library_utilities">Utilitas</string>
+    <string name="app_library_other">Lainnya</string>
 </resources>

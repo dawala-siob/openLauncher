@@ -125,6 +125,7 @@ internal fun DesignSettingsSection(homePrefs: HomePrefs, prefsRepository: PrefsR
     ChoiceChips(
         title = stringResource(R.string.design_home_layout),
         options = listOf(
+            HomeLayoutMode.IOS.id to stringResource(R.string.design_layout_ios),
             HomeLayoutMode.LIST.id to stringResource(R.string.design_layout_list),
             HomeLayoutMode.GRID.id to stringResource(R.string.design_layout_grid),
         ),
@@ -165,6 +166,24 @@ internal fun DesignSettingsSection(homePrefs: HomePrefs, prefsRepository: PrefsR
         subtitle = stringResource(R.string.design_show_badges_desc),
         checked = homePrefs.showBadges,
         onCheckedChange = { scope.launch { prefsRepository.setShowBadges(it) } },
+    )
+    SettingsToggle(
+        title = stringResource(R.string.design_reduce_motion),
+        subtitle = stringResource(R.string.design_reduce_motion_desc),
+        checked = homePrefs.reduceMotion,
+        onCheckedChange = { scope.launch { prefsRepository.setReduceMotion(it) } },
+    )
+    SettingsToggle(
+        title = stringResource(R.string.design_performance_mode),
+        subtitle = stringResource(R.string.design_performance_mode_desc),
+        checked = homePrefs.performanceMode,
+        onCheckedChange = { scope.launch { prefsRepository.setPerformanceMode(it) } },
+    )
+    SettingsToggle(
+        title = stringResource(R.string.design_dark_icons),
+        subtitle = stringResource(R.string.design_dark_icons_desc),
+        checked = homePrefs.darkIcons,
+        onCheckedChange = { scope.launch { prefsRepository.setDarkIcons(it) } },
     )
     SettingsAction(
         title = stringResource(R.string.design_reset_icons),

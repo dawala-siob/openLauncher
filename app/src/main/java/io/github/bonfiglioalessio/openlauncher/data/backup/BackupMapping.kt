@@ -11,6 +11,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import io.github.bonfiglioalessio.openlauncher.data.model.IosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.parseIosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
@@ -67,6 +70,7 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.SWIPE_RIGHT_ACTION,
     PrefsRepository.SWIPE_LEFT_ACTION,
     PrefsRepository.MUTED_HUB_PACKAGES,
+    PrefsRepository.IOS_HOME_LAYOUT_RAW,
 )
 
 /** Reads the backed-up settings out of the DataStore [prefs], dropping Private Space and unknown profiles. */
@@ -127,7 +131,21 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles, vaultKeys),
         mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty()
             .filterNot { it in vaultPackages },
+        iosHomeLayout = exportIosLayout(prefs[PrefsRepository.IOS_HOME_LAYOUT_RAW], profiles, vaultKeys),
     )
+}
+
+private fun exportIosLayout(raw: String?, profiles: ProfileSerials, vaultKeys: Set<String>): String? {
+    val layout = parseIosHomeLayout(raw) ?: return null
+    fun portable(keys: List<String>): List<String> = keys
+        .filterNot { it in vaultKeys }
+        .mapNotNull { profiles.toPortable(it)?.encode() }
+    val exported = IosHomeLayout(
+        dock = portable(layout.dock),
+        pages = layout.pages.map(::portable).filter { it.isNotEmpty() },
+    )
+    return serializeIosHomeLayout(exported)
+        .takeIf { exported.dock.isNotEmpty() || exported.pages.isNotEmpty() }
 }
 
 private fun exportSwipe(raw: String?, profiles: ProfileSerials, vaultKeys: Set<String>): String? =
@@ -296,6 +314,22 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
 
     if (s.mutedHubPackages.isNotEmpty()) {
         values[PrefsRepository.MUTED_HUB_PACKAGES] = s.mutedHubPackages.toSet()
+    }
+
+    s.iosHomeLayout?.let { raw ->
+        val portable = parseIosHomeLayout(raw)
+        if (portable != null) {
+            fun restored(keys: List<String>): List<String> = keys.mapNotNull { token ->
+                PortableAppKey.decode(token)?.let(::resolve)?.appKey
+            }
+            val layout = IosHomeLayout(
+                dock = restored(portable.dock),
+                pages = portable.pages.map(::restored).filter { it.isNotEmpty() },
+            )
+            if (layout.dock.isNotEmpty() || layout.pages.isNotEmpty()) {
+                values[PrefsRepository.IOS_HOME_LAYOUT_RAW] = serializeIosHomeLayout(layout)
+            }
+        }
     }
 
     // Home: one app appears once, in the first place the backup lists it.

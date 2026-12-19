@@ -137,6 +137,8 @@ data class AppInfo(
     val systemLabel: String = appLabel,
     /** Icon the user picked (`AppIconOverride.id`), or null for the icon pack default. */
     val iconOverrideId: String? = null,
+    /** ApplicationInfo.category, or -1 when undefined; drives App Library grouping. */
+    val category: Int = -1,
 ) : Comparable<AppInfo> {
     val hasCustomLabel: Boolean get() = appLabel != systemLabel
 

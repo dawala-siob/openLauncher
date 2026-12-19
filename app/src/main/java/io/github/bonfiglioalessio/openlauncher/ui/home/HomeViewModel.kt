@@ -43,6 +43,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.isVaultAppKey
 import io.github.bonfiglioalessio.openlauncher.data.model.searchAppsOutsideVault
 import io.github.bonfiglioalessio.openlauncher.data.model.vaultPackages
 import io.github.bonfiglioalessio.openlauncher.data.model.visibleAppsOutsideVault
+import io.github.bonfiglioalessio.openlauncher.data.model.AppLibraryCategory
+import io.github.bonfiglioalessio.openlauncher.data.model.IosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.groupAppLibrary
+import io.github.bonfiglioalessio.openlauncher.data.model.migrateToIosHomeLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.resolveIosHomeLayout
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
@@ -117,6 +122,15 @@ data class ResolvedHomeWidget(
     val stored: StoredHomeWidget,
     val info: AppWidgetProviderInfo,
     val isReconfigurable: Boolean,
+)
+
+/** Resolved Liquid Glass home: dock + pages of apps, plus the App Library grouping. */
+@Immutable
+data class IosHomeState(
+    val dock: List<AppInfo> = emptyList(),
+    val pages: List<List<AppInfo>> = listOf(emptyList()),
+    val library: Map<AppLibraryCategory, List<AppInfo>> = emptyMap(),
+    val migratedLayout: IosHomeLayout? = null,
 )
 
 @HiltViewModel
@@ -334,6 +348,52 @@ class HomeViewModel internal constructor(
 
     /** Visible apps only: vault apps never reach pickers, editors or the Hub label map. */
     val allApps: StateFlow<List<AppInfo>> = visibleApps
+
+    /**
+     * Liquid Glass home state. Vault, Private Space and paused-profile apps never
+     * resolve onto pages/dock/library; their stored keys stay for later. When no
+     * layout is stored yet, one is migrated from favorites and persisted once
+     * the app list is known (never from an empty pre-load state).
+     */
+    val iosHome: StateFlow<IosHomeState> = combine(
+        homePrefs,
+        favorites,
+        visibleApps,
+    ) { prefs, favs, apps ->
+        val usable = apps.filterNot { it.isPrivateSpace || it.isProfilePaused }
+        val byKey = usable.associateBy { it.appKey }
+        val stored = prefs.iosHomeLayout
+        val migrated = if (stored == null && usable.isNotEmpty()) {
+            migrateToIosHomeLayout(
+                favoriteKeys = favs.map { normalizedFavoriteKey(it) },
+                visibleAppKeys = usable.map { it.appKey },
+            )
+        } else {
+            null
+        }
+        val layout = resolveIosHomeLayout(stored ?: migrated ?: IosHomeLayout(), byKey.keys)
+        IosHomeState(
+            dock = layout.dock.mapNotNull(byKey::get),
+            pages = layout.pages.map { page -> page.mapNotNull(byKey::get) },
+            library = groupAppLibrary(usable),
+            migratedLayout = migrated,
+        )
+    }.flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, IosHomeState())
+
+    private var iosMigrationPersisted = false
+
+    init {
+        viewModelScope.launch {
+            iosHome.collect { state ->
+                val migrated = state.migratedLayout
+                if (migrated != null && !iosMigrationPersisted) {
+                    iosMigrationPersisted = true
+                    prefsRepository.setIosHomeLayout(migrated)
+                }
+            }
+        }
+    }
 
     /** Media widget state; a vault app's playback (package-only signal) never shows. */
     val mediaState: StateFlow<MediaPlaybackState?> = combine(

@@ -159,6 +159,7 @@ class AppRepository @Inject constructor(
             isWorkProfile = kind == ProfileKind.WORK,
             isProfilePaused = profilePaused,
             isPrivateSpace = kind == ProfileKind.PRIVATE,
+            category = activity.applicationInfo.category,
         )
     }
 

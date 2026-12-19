@@ -581,4 +581,19 @@
     <string name="widget_builtin_search">Search</string>
     <string name="widget_builtin_timeline">Timeline</string>
     <string name="change_icon_initial">Colored initial</string>
+    <string name="design_layout_ios">Liquid Glass</string>
+    <string name="design_reduce_motion">Reduce Motion</string>
+    <string name="design_reduce_motion_desc">Calmer animations and no haptic feedback on Home</string>
+    <string name="design_performance_mode">Performance Mode</string>
+    <string name="design_performance_mode_desc">Lighter glass effects for smoother scrolling and less battery use</string>
+    <string name="design_dark_icons">Dark icons</string>
+    <string name="design_dark_icons_desc">Deepen app icon colors on the Liquid Glass home</string>
+    <string name="ios_search_pill">Search</string>
+    <string name="ios_home_empty">No apps on this page yet. Swipe to the App Library to open everything.</string>
+    <string name="app_library_title">App Library</string>
+    <string name="app_library_communication">Communication</string>
+    <string name="app_library_productivity">Productivity</string>
+    <string name="app_library_entertainment">Entertainment</string>
+    <string name="app_library_utilities">Utilities</string>
+    <string name="app_library_other">Other</string>
 </resources>
