@@ -38,6 +38,15 @@ val DEFAULT_QUICK_CHIPS: List<QuickChip> = listOf(
     QuickChip.Action(QuickChipAction.ADD_TODO),
 )
 
+/** Siobi preset: search first, then timeline, to-do, torch and notification hub. */
+val SIOBI_QUICK_CHIPS: List<QuickChip> = listOf(
+    QuickChip.Action(QuickChipAction.SEARCH),
+    QuickChip.Action(QuickChipAction.TIMELINE),
+    QuickChip.Action(QuickChipAction.ADD_TODO),
+    QuickChip.Action(QuickChipAction.TORCH),
+    QuickChip.Action(QuickChipAction.HUB),
+)
+
 fun serializeQuickChips(chips: List<QuickChip>): String =
     chips.distinctBy { it.storageKey }.joinToString(separator = "\n") { it.storageKey }
 

@@ -119,6 +119,21 @@ class SettingsViewModel internal constructor(
         }
     }
 
+    /** Creates preset folders that do not exist yet (case-insensitive); returns how many were created. */
+    fun createPresetFolders(names: List<String>, onDone: (Int) -> Unit) {
+        viewModelScope.launch(ioDispatcher) {
+            val existing = folders.value.map { it.name.trim().lowercase() }.toHashSet()
+            var created = 0
+            names.forEach { name ->
+                if (existing.add(name.trim().lowercase())) {
+                    homeFolderRepository.createFolder(name, emptyList(), name)
+                    created++
+                }
+            }
+            withContext(Dispatchers.Main) { onDone(created) }
+        }
+    }
+
     fun saveQuickChips(chips: List<QuickChip>) {
         // Private Space apps must never be persisted to quick chips.
         val privateKeys = appList.value

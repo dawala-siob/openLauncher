@@ -151,6 +151,7 @@ class PrefsRepository internal constructor(
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val MROBIS_WALLPAPER_AUTO_THEME = booleanPreferencesKey("mrobis_wallpaper_auto_theme")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
@@ -199,6 +200,15 @@ class PrefsRepository internal constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[THEME_MODE] = mode.id }
+    }
+
+    /** When true, the built-in mrobis wallpaper follows the dark/light theme. */
+    val mrobisWallpaperAutoTheme: Flow<Boolean> = dataStore.data
+        .map { it[MROBIS_WALLPAPER_AUTO_THEME] ?: false }
+        .distinctUntilChanged()
+
+    suspend fun setMrobisWallpaperAutoTheme(enabled: Boolean) {
+        dataStore.edit { it[MROBIS_WALLPAPER_AUTO_THEME] = enabled }
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->

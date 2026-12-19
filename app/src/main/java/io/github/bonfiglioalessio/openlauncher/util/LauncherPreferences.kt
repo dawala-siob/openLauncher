@@ -90,7 +90,9 @@ enum class WebSearchEngine(
 enum class ThemeMode(val id: String) {
     SYSTEM("system"),
     DARK("dark"),
-    LIGHT("light");
+    LIGHT("light"),
+    /** Pure black-and-white Siobi theme, matching the gear icon. */
+    SIOBI_BW("siobi_bw");
 
     companion object {
         fun fromId(id: String?): ThemeMode = entries.firstOrNull { it.id == id } ?: SYSTEM

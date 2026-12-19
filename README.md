@@ -42,6 +42,7 @@ Grab the signed APK from the rolling [GitHub Release `terbaru`](https://github.c
 - **Wave alphabet rail & A–Z drawer** — one-handed edge scrubbing with GPU wave animation, adjustable vertical height, left-hand mode, recently installed list, and full Android edge Back gesture support.
 - **Instant fuzzy search** — diacritic-aware prefix, initials, and subsequence app search with recent/frequent results, app shortcuts, built-in calculator, opt-in contacts search, and zero-permission web search handoff.
 - **Home widgets & daily glance** — swipeable Android widget carousel (with optional monochrome styling), bottom-docked media player controls, and an integrated calendar & to-do timeline.
+- **Siobi personalization** — built-in procedural mrobis Studio mountain wallpaper (dark/light, optional follow-theme), pure black-and-white Siobi theme, Siobi clock style, and one-tap quick-chip/folder presets.
 - **Icons & theming** — built-in Outline icon pack, external icon pack (`appfilter.xml`) support, per-app icon overrides and custom labels, independent Home/drawer text sizes, and light/dark/system themes.
 - **Work Profile & Private Space** — dedicated Work and Android 15+ Private Space drawer sections with monochrome badges, live pause/lock states, and zero persistence for Private Space apps.
 - **Privacy-first notifications** — optional numeric badges, expandable inline notifications per surface, and Notification Hub powered by an in-memory `NotificationListenerService` with zero disk storage.

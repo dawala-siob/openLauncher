@@ -9,9 +9,13 @@ import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.os.BatteryManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -251,6 +255,35 @@ fun ClockTimeText(
                 color = textColor,
                 modifier = modifier,
             )
+        }
+
+        ClockStyle.SIOBI -> {
+            val fontSizeSp = 60f * scale
+            val textStyle = remember(baseStyle, fontSpec, fontSizeSp, textShadow) {
+                baseStyle.copy(
+                    fontFamily = fontSpec.fontFamily,
+                    fontWeight = FontWeight.Light,
+                    fontSize = fontSizeSp.sp,
+                    lineHeight = (62f * scale).sp,
+                    letterSpacing = (2f * scale).sp,
+                    fontFeatureSettings = "tnum",
+                    shadow = textShadow,
+                )
+            }
+            Column(modifier = modifier) {
+                Text(
+                    text = "$hours:$minutes",
+                    style = textStyle,
+                    color = textColor,
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(top = (2f * scale).dp)
+                        .width((44f * scale).dp)
+                        .height((3f * scale).dp)
+                        .background(textColor),
+                )
+            }
         }
 
         ClockStyle.OUTLINE -> {

@@ -91,6 +91,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
+import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,6 +115,8 @@ fun SettingsScreen(
 
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val wallpaperAutoTheme by prefsRepository.mrobisWallpaperAutoTheme
+        .collectAsStateWithLifecycle(initialValue = false)
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
@@ -543,6 +546,53 @@ fun SettingsScreen(
                             onHideNavBarChange = { enabled ->
                                 scope.launch { prefsRepository.setHideNavBar(enabled) }
                             },
+                            wallpaperAutoTheme = wallpaperAutoTheme,
+                            onWallpaperAutoThemeChange = { enabled ->
+                                scope.launch {
+                                    prefsRepository.setMrobisWallpaperAutoTheme(enabled)
+                                    if (enabled) {
+                                        val dark = when (themeMode) {
+                                            io.github.bonfiglioalessio.openlauncher.util.ThemeMode.DARK,
+                                            io.github.bonfiglioalessio.openlauncher.util.ThemeMode.SIOBI_BW,
+                                            -> true
+                                            io.github.bonfiglioalessio.openlauncher.util.ThemeMode.LIGHT -> false
+                                            io.github.bonfiglioalessio.openlauncher.util.ThemeMode.SYSTEM ->
+                                                (context.resources.configuration.uiMode and
+                                                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                                                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+                                        }
+                                        withContext(Dispatchers.IO) {
+                                            io.github.bonfiglioalessio.openlauncher.util.applyMrobisWallpaper(
+                                                context,
+                                                io.github.bonfiglioalessio.openlauncher.util
+                                                    .resolveMrobisWallpaperVariant(
+                                                        autoFollowTheme = true,
+                                                        darkTheme = dark,
+                                                        chosen = io.github.bonfiglioalessio.openlauncher.util
+                                                            .MrobisWallpaperVariant.DARK,
+                                                    ),
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            onApplyWallpaper = { variant ->
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        io.github.bonfiglioalessio.openlauncher.util
+                                            .applyMrobisWallpaper(context, variant)
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        if (result.isSuccess) {
+                                            R.string.settings_wallpaper_installed
+                                        } else {
+                                            R.string.settings_wallpaper_failed
+                                        },
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
                         )
 
                         SettingsCategory.HOME -> HomeSettingsContent(
@@ -569,6 +619,36 @@ fun SettingsScreen(
                             },
                             onOpenInlineNotificationsDialog = {
                                 showInlineNotificationsDialog = true
+                            },
+                            onApplyQuickChipsPreset = {
+                                viewModel.saveQuickChips(
+                                    io.github.bonfiglioalessio.openlauncher.data.model.SIOBI_QUICK_CHIPS,
+                                )
+                                scope.launch { prefsRepository.setShowQuickChips(true) }
+                                Toast.makeText(
+                                    context,
+                                    R.string.settings_quick_chips_preset_applied,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                            onCreateFolderPreset = {
+                                viewModel.createPresetFolders(
+                                    listOf(
+                                        resources.getString(R.string.folder_preset_work),
+                                        resources.getString(R.string.folder_preset_communication),
+                                        resources.getString(R.string.folder_preset_entertainment),
+                                    ),
+                                ) { created ->
+                                    Toast.makeText(
+                                        context,
+                                        resources.getQuantityString(
+                                            R.plurals.settings_folder_preset_created,
+                                            created,
+                                            created,
+                                        ),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
                             },
                         )
 

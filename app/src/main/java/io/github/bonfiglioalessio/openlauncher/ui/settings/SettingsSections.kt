@@ -3,7 +3,14 @@ package io.github.bonfiglioalessio.openlauncher.ui.settings
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +41,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.MrobisWallpaperVariant
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
+import io.github.bonfiglioalessio.openlauncher.util.renderMrobisWallpaper
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlin.math.roundToInt
 
@@ -79,6 +88,9 @@ internal fun AppearanceSettingsContent(
     onWallpaperDimChangeFinished: (Int) -> Unit,
     onHideStatusBarChange: (Boolean) -> Unit,
     onHideNavBarChange: (Boolean) -> Unit,
+    wallpaperAutoTheme: Boolean,
+    onWallpaperAutoThemeChange: (Boolean) -> Unit,
+    onApplyWallpaper: (MrobisWallpaperVariant) -> Unit,
 ) {
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
@@ -169,7 +181,62 @@ internal fun AppearanceSettingsContent(
         checked = homePrefs.hideNavBar,
         onCheckedChange = onHideNavBarChange,
     )
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_wallpaper_siobi))
+    Text(
+        text = stringResource(R.string.settings_wallpaper_siobi_desc),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        listOf(
+            MrobisWallpaperVariant.DARK to R.string.settings_wallpaper_dark,
+            MrobisWallpaperVariant.LIGHT to R.string.settings_wallpaper_light,
+        ).forEach { (variant, labelRes) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val preview = remember(variant) {
+                    renderMrobisWallpaper(270, 480, variant).asImageBitmap()
+                }
+                Image(
+                    bitmap = preview,
+                    contentDescription = stringResource(labelRes),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(108.dp)
+                        .aspectRatio(9f / 16f)
+                        .clickable { onApplyWallpaper(variant) },
+                )
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+    SettingsAction(
+        title = stringResource(R.string.settings_wallpaper_install_dark),
+        subtitle = stringResource(R.string.settings_wallpaper_install_desc),
+        onClick = { onApplyWallpaper(MrobisWallpaperVariant.DARK) },
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_wallpaper_install_light),
+        subtitle = stringResource(R.string.settings_wallpaper_install_desc),
+        onClick = { onApplyWallpaper(MrobisWallpaperVariant.LIGHT) },
+    )
+    SettingsToggle(
+        title = stringResource(R.string.settings_wallpaper_auto_theme),
+        subtitle = stringResource(R.string.settings_wallpaper_auto_theme_desc),
+        checked = wallpaperAutoTheme,
+        onCheckedChange = onWallpaperAutoThemeChange,
+    )
 }
+
 
 @Composable
 internal fun HomeSettingsContent(
@@ -187,6 +254,8 @@ internal fun HomeSettingsContent(
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
+    onApplyQuickChipsPreset: () -> Unit,
+    onCreateFolderPreset: () -> Unit,
 ) {
     SectionHeader(stringResource(R.string.settings_section_favorites))
     SettingsAction(
@@ -253,6 +322,16 @@ internal fun HomeSettingsContent(
             )
         },
         onClick = onOpenEditQuickChips,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_quick_chips_preset),
+        subtitle = stringResource(R.string.settings_quick_chips_preset_desc),
+        onClick = onApplyQuickChipsPreset,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_folder_preset),
+        subtitle = stringResource(R.string.settings_folder_preset_desc),
+        onClick = onCreateFolderPreset,
     )
     SettingsToggle(
         title = stringResource(R.string.settings_media_widget),

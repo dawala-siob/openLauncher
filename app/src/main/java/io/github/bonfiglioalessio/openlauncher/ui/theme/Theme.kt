@@ -34,18 +34,38 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkOnSurfaceVariant,
 )
 
+private val SiobiBwColorScheme = darkColorScheme(
+    primary = Color.White,
+    onPrimary = Color.Black,
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color(0xFF0A0A0A),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF1A1A1A),
+    onSurfaceVariant = Color(0xFFD6D6D6),
+)
+
 @Composable
 fun OpenLauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     fontScale: Float = 1f,
+    siobiBw: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = when {
+        siobiBw -> SiobiBwColorScheme
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
 
     val typography = remember(fontScale) { scaledTypography(fontScale) }
 
     CompositionLocalProvider(
-        LocalSheetColors provides if (darkTheme) DarkSheetColors else LightSheetColors,
+        LocalSheetColors provides when {
+            siobiBw -> SiobiBwSheetColors
+            darkTheme -> DarkSheetColors
+            else -> LightSheetColors
+        },
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

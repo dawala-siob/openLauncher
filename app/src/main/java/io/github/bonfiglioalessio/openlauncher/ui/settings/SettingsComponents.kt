@@ -362,6 +362,7 @@ internal fun themeModeLabel(mode: ThemeMode): String = when (mode) {
     ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
     ThemeMode.DARK -> stringResource(R.string.theme_dark)
     ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+    ThemeMode.SIOBI_BW -> stringResource(R.string.theme_siobi_bw)
 }
 
 @Composable

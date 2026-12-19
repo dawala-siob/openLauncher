@@ -183,6 +183,26 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
+                ThemeMode.SIOBI_BW -> true
+            }
+            val wallpaperAutoTheme by prefsRepository.mrobisWallpaperAutoTheme
+                .collectAsState(initial = false)
+            // Built-in mrobis wallpaper follows the theme only when the user opted in.
+            LaunchedEffect(wallpaperAutoTheme, darkTheme) {
+                if (wallpaperAutoTheme) {
+                    withContext(Dispatchers.IO) {
+                        io.github.bonfiglioalessio.openlauncher.util.applyMrobisWallpaper(
+                            this@MainActivity,
+                            io.github.bonfiglioalessio.openlauncher.util
+                                .resolveMrobisWallpaperVariant(
+                                    autoFollowTheme = true,
+                                    darkTheme = darkTheme,
+                                    chosen = io.github.bonfiglioalessio.openlauncher.util
+                                        .MrobisWallpaperVariant.DARK,
+                                ),
+                        )
+                    }
+                }
             }
             val wallpaperDimFlow = remember {
                 prefsRepository.homePrefs.map { it.wallpaperDimPercent }.distinctUntilChanged()
@@ -207,7 +227,11 @@ class MainActivity : ComponentActivity() {
                 ShortcutActionController { item -> startCreateShortcutFlow(item) }
             }
             val appLocale = remember { AppLocale.uiLocale(this) }
-            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+            OpenLauncherTheme(
+                darkTheme = darkTheme,
+                fontScale = fontScale,
+                siobiBw = themeMode == ThemeMode.SIOBI_BW,
+            ) {
                 CompositionLocalProvider(
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,

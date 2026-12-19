@@ -502,4 +502,30 @@
     <string name="settings_crash_log_delete">Hapus laporan crash</string>
     <string name="settings_crash_log_delete_desc">Menghapus log lokal; tidak pernah ada yang diunggah</string>
     <string name="settings_crash_log_deleted">Laporan crash terhapus</string>
+    <string name="theme_siobi_bw">Hitam-Putih Siobi</string>
+    <string name="clock_style_siobi">Siobi</string>
+    <string name="clock_style_siobi_desc">Minimal hitam-putih dengan garis bawah</string>
+    <string name="settings_wallpaper_siobi">Wallpaper mrobis</string>
+    <string name="settings_wallpaper_siobi_desc">Wallpaper pegunungan berlapis bawaan. Ketuk pratinjau atau pakai tombol untuk memasangnya.</string>
+    <string name="settings_wallpaper_dark">Gelap</string>
+    <string name="settings_wallpaper_light">Terang</string>
+    <string name="settings_wallpaper_install_dark">Pasang wallpaper gelap</string>
+    <string name="settings_wallpaper_install_light">Pasang wallpaper terang</string>
+    <string name="settings_wallpaper_install_desc">Memasang wallpaper layar utama dan layar kunci</string>
+    <string name="settings_wallpaper_auto_theme">Wallpaper ikut tema</string>
+    <string name="settings_wallpaper_auto_theme_desc">Otomatis berganti antara wallpaper mrobis gelap dan terang mengikuti tema</string>
+    <string name="settings_wallpaper_installed">Wallpaper terpasang</string>
+    <string name="settings_wallpaper_failed">Gagal memasang wallpaper</string>
+    <string name="settings_quick_chips_preset">Pakai preset Siobi</string>
+    <string name="settings_quick_chips_preset_desc">Pencarian, linimasa, to-do, senter, dan pusat notifikasi</string>
+    <string name="settings_quick_chips_preset_applied">Preset Siobi diterapkan</string>
+    <string name="settings_folder_preset">Buat folder preset</string>
+    <string name="settings_folder_preset_desc">Folder Kerja, Komunikasi, dan Hiburan yang belum ada</string>
+    <string name="folder_preset_work">Kerja</string>
+    <string name="folder_preset_communication">Komunikasi</string>
+    <string name="folder_preset_entertainment">Hiburan</string>
+    <plurals name="settings_folder_preset_created">
+        <item quantity="one">%1$d folder preset dibuat</item>
+        <item quantity="other">%1$d folder preset dibuat</item>
+    </plurals>
 </resources>

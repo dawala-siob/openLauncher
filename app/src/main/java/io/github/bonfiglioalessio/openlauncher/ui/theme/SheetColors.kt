@@ -49,6 +49,17 @@ val LightSheetColors = SheetColors(
     danger = Color(0xFFC62828),
 )
 
+/** Pure black-and-white Siobi sheet colors, matching the gear icon. */
+val SiobiBwSheetColors = SheetColors(
+    isLight = false,
+    container = Color(0xF7000000),
+    surface = Color(0xFF0A0A0A),
+    ink = Color.White,
+    onInk = Color.Black,
+    well = Color.White.copy(alpha = 0.10f),
+    danger = Color(0xFFFF7A7A),
+)
+
 val LocalSheetColors = staticCompositionLocalOf { DarkSheetColors }
 
 /** Shorthand for [SheetColors.ink] of the current theme. */

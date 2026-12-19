@@ -503,4 +503,30 @@
     <string name="settings_crash_log_delete">Delete crash reports</string>
     <string name="settings_crash_log_delete_desc">Removes the local log; nothing was ever uploaded</string>
     <string name="settings_crash_log_deleted">Crash reports deleted</string>
+    <string name="theme_siobi_bw">Siobi Black &amp; White</string>
+    <string name="clock_style_siobi">Siobi</string>
+    <string name="clock_style_siobi_desc">Minimal black-and-white with an underline bar</string>
+    <string name="settings_wallpaper_siobi">mrobis wallpaper</string>
+    <string name="settings_wallpaper_siobi_desc">Built-in layered-mountain wallpaper. Tap a preview or use the buttons to install it.</string>
+    <string name="settings_wallpaper_dark">Dark</string>
+    <string name="settings_wallpaper_light">Light</string>
+    <string name="settings_wallpaper_install_dark">Install dark wallpaper</string>
+    <string name="settings_wallpaper_install_light">Install light wallpaper</string>
+    <string name="settings_wallpaper_install_desc">Sets home and lock screen wallpaper</string>
+    <string name="settings_wallpaper_auto_theme">Wallpaper follows theme</string>
+    <string name="settings_wallpaper_auto_theme_desc">Automatically switch between the dark and light mrobis wallpaper with the theme</string>
+    <string name="settings_wallpaper_installed">Wallpaper installed</string>
+    <string name="settings_wallpaper_failed">Could not install wallpaper</string>
+    <string name="settings_quick_chips_preset">Use Siobi preset</string>
+    <string name="settings_quick_chips_preset_desc">Search, timeline, to-do, torch and notification hub</string>
+    <string name="settings_quick_chips_preset_applied">Siobi preset applied</string>
+    <string name="settings_folder_preset">Create preset folders</string>
+    <string name="settings_folder_preset_desc">Work, Communication and Entertainment folders that do not exist yet</string>
+    <string name="folder_preset_work">Work</string>
+    <string name="folder_preset_communication">Communication</string>
+    <string name="folder_preset_entertainment">Entertainment</string>
+    <plurals name="settings_folder_preset_created">
+        <item quantity="one">%1$d preset folder created</item>
+        <item quantity="other">%1$d preset folders created</item>
+    </plurals>
 </resources>

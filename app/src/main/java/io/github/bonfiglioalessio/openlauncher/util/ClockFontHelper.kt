@@ -64,7 +64,9 @@ enum class ClockStyle(
     CLASSIC("classic", R.string.clock_style_classic, R.string.clock_style_classic_desc),
     MINIMAL("minimal", R.string.clock_style_minimal, R.string.clock_style_minimal_desc),
     OUTLINE("outline", R.string.clock_style_outline, R.string.clock_style_outline_desc),
-    STACKED("stacked", R.string.clock_style_stacked, R.string.clock_style_stacked_desc);
+    STACKED("stacked", R.string.clock_style_stacked, R.string.clock_style_stacked_desc),
+    /** Minimal black-and-white Siobi clock with a short underline bar. */
+    SIOBI("siobi", R.string.clock_style_siobi, R.string.clock_style_siobi_desc);
 
     companion object {
         fun fromId(id: String?): ClockStyle =

@@ -89,6 +89,7 @@ class PinShortcutActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
+                ThemeMode.SIOBI_BW -> true
             }
             val icon by produceState<ImageBitmap?>(initialValue = null) {
                 value = withContext(Dispatchers.IO) {
@@ -108,7 +109,11 @@ class PinShortcutActivity : ComponentActivity() {
                 }
             }
             var busy by remember { mutableStateOf(false) }
-            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+            OpenLauncherTheme(
+                darkTheme = darkTheme,
+                fontScale = fontScale,
+                siobiBw = themeMode == ThemeMode.SIOBI_BW,
+            ) {
                 PinShortcutSheet(
                     shortcutLabel = shortcutLabel.ifEmpty { appLabel },
                     appLabel = appLabel,
